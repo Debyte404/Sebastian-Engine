@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sebastian Engine Tutorial</title>
+    <meta name="description" content="A versioned, beginner-first learning path for building Sebastian Engine in C++ with CMake and raylib.">
+    <link rel="stylesheet" href="./assets/styles.css">
+  </head>
+  <body>
+    <div class="site-shell">
+      <header class="topbar">
+        <div class="topbar-inner">
+          <a class="brand" href="./index.html">
+            <span class="brand-mark">SE</span>
+            <span>Sebastian Engine Tutorial</span>
+          </a>
+          <nav class="nav-links" aria-label="Tutorial navigation">
+            <a href="./units/unit-0-setup.html">Unit 0</a>
+            <a href="#version-map">Version map</a>
+            <a href="#rules">Teaching rules</a>
+          </nav>
+        </div>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div class="hero-grid">
+            <div>
+              <p class="kicker">Physics engine learning path</p>
+              <h1>Build the engine slowly enough that the ideas actually stick.</h1>
+              <p class="lede">This tutorial is the companion for Sebastian Engine: a from-scratch C++ rigid-body physics engine with raylib used only for the visual sandbox. Each unit teaches the why, the structure, the syntax, and the checks before moving on.</p>
+              <a class="callout-link" href="./units/unit-0-setup.html">Start Unit 0</a>
+            </div>
+
+            <aside class="hero-panel" aria-labelledby="current-unit-title">
+              <div class="panel-head">
+                <span class="panel-title" id="current-unit-title">Current unit</span>
+                <span class="status-dot" aria-hidden="true"></span>
+              </div>
+              <div class="panel-body">
+                <div class="version-card">
+                  <div class="version-row">
+                    <span class="version-number">0.1</span>
+                    <div>
+                      <strong>Setup Ground</strong>
+                      <span>Install the tools, understand what each one does, and prepare the workspace.</span>
+                    </div>
+                  </div>
+                  <div class="version-row">
+                    <span class="version-number">0.3</span>
+                    <div>
+                      <strong>Project Skeleton</strong>
+                      <span>Learn the folder structure and how CMake sees the project.</span>
+                    </div>
+                  </div>
+                  <div class="version-row">
+                    <span class="version-number">0.5</span>
+                    <div>
+                      <strong>Foundations Check</strong>
+                      <span>Verify VS Code, compiler, CMake, Git, and the first build path.</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="page-layout" aria-label="Tutorial overview">
+          <aside class="sidebar">
+            <strong>On this page</strong>
+            <a href="#version-map">Version map</a>
+            <a href="#how-lessons-work">How lessons work</a>
+            <a href="#rules">Teaching rules</a>
+            <a href="#sync">Docs sync promise</a>
+          </aside>
+
+          <div class="content">
+            <section class="section" id="version-map">
+              <h2>Version Map</h2>
+              <p>The tutorial grows in named versions. The numbers are learning milestones, not software releases. A version can have several pages when the concept needs room.</p>
+              <table class="concept-table">
+                <thead>
+                  <tr>
+                    <th>Version</th>
+                    <th>Purpose</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>0.1 Setup Ground</td>
+                    <td>Install and understand VS Code, compiler tools, CMake, Git, and the build folder idea.</td>
+                    <td>Started in Unit 0</td>
+                  </tr>
+                  <tr>
+                    <td>0.3 Project Skeleton</td>
+                    <td>Create the source, app, tests, assets, and tutorial folders with a clean reason for each.</td>
+                    <td>Planned</td>
+                  </tr>
+                  <tr>
+                    <td>0.5 Foundations</td>
+                    <td>Confirm the project can configure, build, and run before any physics code exists.</td>
+                    <td>Planned</td>
+                  </tr>
+                  <tr>
+                    <td>1.0 Getting Things On Screen</td>
+                    <td>Open a raylib window and learn the lifecycle: initialize, loop, draw, close.</td>
+                    <td>Planned</td>
+                  </tr>
+                  <tr>
+                    <td>1.5 Math First</td>
+                    <td>Build the custom math library one small concept at a time.</td>
+                    <td>Planned</td>
+                  </tr>
+                  <tr>
+                    <td>2.0 First Body</td>
+                    <td>Represent a body with position, velocity, mass, forces, and time integration.</td>
+                    <td>Planned</td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+
+            <section class="section" id="how-lessons-work">
+              <h2>How Lessons Work</h2>
+              <div class="lesson-grid">
+                <article class="mini-card">
+                  <h3>First, the idea</h3>
+                  <p>Every page starts with the thing you are trying to understand in plain English before naming the formal term.</p>
+                </article>
+                <article class="mini-card">
+                  <h3>Then, the shape</h3>
+                  <p>You learn which files and functions should exist, what each one owns, and how data moves between them.</p>
+                </article>
+                <article class="mini-card">
+                  <h3>Then, the syntax</h3>
+                  <p>Syntax is explained as grammar, not pasted as mystery blocks. Function snippets appear only when a single function needs focused study.</p>
+                </article>
+                <article class="mini-card">
+                  <h3>Finally, the check</h3>
+                  <p>Each unit ends with a verification list so you know whether the project is ready for the next layer.</p>
+                </article>
+              </div>
+            </section>
+
+            <section class="section" id="rules">
+              <h2>Teaching Rules</h2>
+              <ul class="checklist">
+                <li><span class="box">✓</span><span>No full copy-paste engine files. The tutorial teaches structure, syntax, and connection points.</span></li>
+                <li><span class="box">✓</span><span>Small function snippets are allowed only when the surrounding parameters, callers, and result are explained.</span></li>
+                <li><span class="box">✓</span><span>Rendering is treated as a viewer. Physics stays headless and testable.</span></li>
+                <li><span class="box">✓</span><span>Every new concept answers: what problem does it solve, where does it live, who calls it, and how do we test it?</span></li>
+              </ul>
+            </section>
+
+            <section class="section" id="sync">
+              <h2>Docs Sync Promise</h2>
+              <p>The tutorial should stay aligned with the approach of the codebase. If the engine changes from one architecture to another, the docs need an update. If a function is renamed but still plays the same role, the docs do not need noisy churn.</p>
+              <p class="note">The sync workflow is recorded in <code>.codex/docs-sync-workflow.md</code> so future tutorial updates have the same standard.</p>
+            </section>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        Sebastian Engine Tutorial. Built as static HTML so it opens directly in the browser and stays readable offline.
+      </footer>
+    </div>
+  </body>
+</html>
