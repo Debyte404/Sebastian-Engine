@@ -1,0 +1,56 @@
+name: Deploy promotional site
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 12
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run headless tests
+        run: cargo test --workspace
+
+      - name: Export live demos and refresh site manifest
+        run: |
+          cargo run -p sebastian-app -- --export-demos site/data/demos
+          python3 scripts/update_site.py
+
+      - name: Bundle companion tutorial under /tutorial
+        run: |
+          rm -rf site/tutorial
+          cp -r tutorial site/tutorial
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

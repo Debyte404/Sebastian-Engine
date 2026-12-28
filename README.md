@@ -36,6 +36,11 @@ cargo run -p sebastian-app
 
 # Launch the native wgpu + egui + winit 4D telescope window (DX12 / Vulkan / Metal)
 cargo run -p sebastian-app --features gui
+
+# Export real demos, render them in Blender Cycles, and refresh site/data/manifest.json
+cargo run -p sebastian-app -- --export-demos site/data/demos
+blender --background --python scripts/render_blender.py -- --mode all --samples 48
+python3 scripts/update_site.py
 ```
 
-Open [`tutorial/index.html`](tutorial/index.html) in any browser for the offline learning path, or see [`.codex/architecture.md`](.codex/architecture.md) for the mathematical specification and paper references.
+The promotional website lives in [`site/`](site/) and auto-updates on every push to `main` via [`.github/workflows/pages.yml`](.github/workflows/pages.yml). Open [`tutorial/index.html`](tutorial/index.html) in any browser for the offline learning path, or see [`.codex/architecture.md`](.codex/architecture.md) for the mathematical specification and paper references.

@@ -1,3 +1,5 @@
+mod export;
+
 #[cfg_attr(not(feature = "gui"), allow(dead_code))]
 mod projection;
 
@@ -17,6 +19,19 @@ use sebastian_regge::Simplex4;
 use sebastian_scalar::{Dual, Interval};
 
 fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    if let Some(pos) = args.iter().position(|a| a == "--export-demos") {
+        let dir = args
+            .get(pos + 1)
+            .map(String::as_str)
+            .unwrap_or("site/data/demos");
+        if let Err(e) = export::export_all_demos(std::path::Path::new(dir)) {
+            eprintln!("Export failed: {e}");
+            std::process::exit(1);
+        }
+        return;
+    }
+
     #[cfg(feature = "gui")]
     if let Err(e) = gui::run_gui() {
         eprintln!("GUI telescope error: {e}");
