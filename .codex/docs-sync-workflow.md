@@ -49,4 +49,4 @@ Do not update tutorial pages only because of:
 
 ## Current sync state
 
-The tutorial has Unit 0 setup guidance only. No engine code exists yet, so there is no source implementation to compare against.
+**Outcome: In sync.** The tutorial (`tutorial/index.html`, Units 0–2, and responsive CSS), `README.md`, `.codex/architecture.md`, `.codex/project-context.md`, and `.codex/progress-checklist.md` are fully aligned with the 5-crate Rust workspace (`sebastian-scalar`, `sebastian-ga4`, `sebastian-regge`, `sebastian-dynamics`, `sebastian-app`).

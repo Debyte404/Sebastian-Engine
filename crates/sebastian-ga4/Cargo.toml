@@ -1,0 +1,11 @@
+[package]
+name = "sebastian-ga4"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+sebastian-scalar = { path = "../sebastian-scalar" }
+
+[lints]
+workspace = true

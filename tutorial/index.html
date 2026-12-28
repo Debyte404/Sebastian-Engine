@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Sebastian Engine Tutorial</title>
-    <meta name="description" content="A versioned, beginner-first learning path for building Sebastian Engine in C++ with CMake and raylib.">
+    <meta name="description" content="A versioned learning path for building Sebastian Engine: a 4D curved-space & coordinate-free Regge physics engine in Rust.">
     <link rel="stylesheet" href="./assets/styles.css">
   </head>
   <body>
@@ -17,8 +17,9 @@
           </a>
           <nav class="nav-links" aria-label="Tutorial navigation">
             <a href="./units/unit-0-setup.html">Unit 0</a>
+            <a href="./units/unit-1-scalar-and-ga4.html">Unit 1</a>
+            <a href="./units/unit-2-regge-and-contact.html">Unit 2</a>
             <a href="#version-map">Version map</a>
-            <a href="#rules">Teaching rules</a>
           </nav>
         </div>
       </header>
@@ -27,38 +28,38 @@
         <section class="hero">
           <div class="hero-grid">
             <div>
-              <p class="kicker">Physics engine learning path</p>
-              <h1>Build the engine slowly enough that the ideas actually stick.</h1>
-              <p class="lede">This tutorial is the companion for Sebastian Engine: a from-scratch C++ rigid-body physics engine with raylib used only for the visual sandbox. Each unit teaches the why, the structure, the syntax, and the checks before moving on.</p>
+              <p class="kicker">Alien Physics Engine in Rust</p>
+              <h1>Challenge Euclidean dogma one mathematical layer at a time.</h1>
+              <p class="lede">This tutorial is the companion guide for Sebastian Engine: a headless <strong>Rust</strong> physics engine combining <strong>4D Plane-Based Cayley–Klein Geometric Algebra</strong>, <strong>coordinate-free 4D Regge simplex spacetime</strong>, <strong>Herglotz contact variational dynamics</strong>, and <strong>swappable numeric backends</strong> — viewed through a native <code>wgpu</code> + <code>egui</code> desktop telescope.</p>
               <a class="callout-link" href="./units/unit-0-setup.html">Start Unit 0</a>
             </div>
 
             <aside class="hero-panel" aria-labelledby="current-unit-title">
               <div class="panel-head">
-                <span class="panel-title" id="current-unit-title">Current unit</span>
+                <span class="panel-title" id="current-unit-title">Completed Layers</span>
                 <span class="status-dot" aria-hidden="true"></span>
               </div>
               <div class="panel-body">
                 <div class="version-card">
                   <div class="version-row">
-                    <span class="version-number">0.1</span>
-                    <div>
-                      <strong>Setup Ground</strong>
-                      <span>Install the tools, understand what each one does, and prepare the workspace.</span>
-                    </div>
-                  </div>
-                  <div class="version-row">
-                    <span class="version-number">0.3</span>
-                    <div>
-                      <strong>Project Skeleton</strong>
-                      <span>Learn the folder structure and how CMake sees the project.</span>
-                    </div>
-                  </div>
-                  <div class="version-row">
                     <span class="version-number">0.5</span>
                     <div>
-                      <strong>Foundations Check</strong>
-                      <span>Verify VS Code, compiler, CMake, Git, and the first build path.</span>
+                      <strong>Scalar Foundations</strong>
+                      <span><code>f64</code>, <code>Interval</code>, <code>Dual</code>, <code>HyperDual</code>, <code>FixedI64</code>, and exact <code>Rational</code> predicates.</span>
+                    </div>
+                  </div>
+                  <div class="version-row">
+                    <span class="version-number">1.0</span>
+                    <div>
+                      <strong>4D Cayley–Klein GA &amp; so(4)</strong>
+                      <span>Curvature toggle <code>σ = e₀²</code>, 10-DOF motors, and Casimir-preserving Euler–Arnold tumbling.</span>
+                    </div>
+                  </div>
+                  <div class="version-row">
+                    <span class="version-number">1.5</span>
+                    <div>
+                      <strong>Regge Spacetime &amp; Holonomy</strong>
+                      <span>Coordinate-free 4-simplices, Schläfli identity, edge relaxation, and <code>tr(H) = 2 + 2cos(ε)</code>.</span>
                     </div>
                   </div>
                 </div>
@@ -73,74 +74,82 @@
             <a href="#version-map">Version map</a>
             <a href="#how-lessons-work">How lessons work</a>
             <a href="#rules">Teaching rules</a>
+            <a href="#units">Units</a>
             <a href="#sync">Docs sync promise</a>
           </aside>
 
           <div class="content">
             <section class="section" id="version-map">
               <h2>Version Map</h2>
-              <p>The tutorial grows in named versions. The numbers are learning milestones, not software releases. A version can have several pages when the concept needs room.</p>
-              <table class="concept-table">
-                <thead>
-                  <tr>
-                    <th>Version</th>
-                    <th>Purpose</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>0.1 Setup Ground</td>
-                    <td>Install and understand VS Code, compiler tools, CMake, Git, and the build folder idea.</td>
-                    <td>Started in Unit 0</td>
-                  </tr>
-                  <tr>
-                    <td>0.3 Project Skeleton</td>
-                    <td>Create the source, app, tests, assets, and tutorial folders with a clean reason for each.</td>
-                    <td>Planned</td>
-                  </tr>
-                  <tr>
-                    <td>0.5 Foundations</td>
-                    <td>Confirm the project can configure, build, and run before any physics code exists.</td>
-                    <td>Planned</td>
-                  </tr>
-                  <tr>
-                    <td>1.0 Getting Things On Screen</td>
-                    <td>Open a raylib window and learn the lifecycle: initialize, loop, draw, close.</td>
-                    <td>Planned</td>
-                  </tr>
-                  <tr>
-                    <td>1.5 Math First</td>
-                    <td>Build the custom math library one small concept at a time.</td>
-                    <td>Planned</td>
-                  </tr>
-                  <tr>
-                    <td>2.0 First Body</td>
-                    <td>Represent a body with position, velocity, mass, forces, and time integration.</td>
-                    <td>Planned</td>
-                  </tr>
-                </tbody>
-              </table>
+              <p>The numbers below are learning milestones rather than software releases. Each milestone adds one distinct layer of the Rust workspace without polluting the headless core.</p>
+              <div class="table-wrap">
+                <table class="concept-table">
+                  <thead>
+                    <tr>
+                      <th>Version</th>
+                      <th>Purpose</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>0.1 Setup Ground</td>
+                      <td>Install Rust (Windows MSVC, Linux, or macOS), understand Cargo workspaces, and verify tests.</td>
+                      <td><span class="badge done">Complete</span></td>
+                    </tr>
+                    <tr>
+                      <td>0.3 Workspace Skeleton</td>
+                      <td>5-crate Rust workspace with <code>unsafe_code = "forbid"</code> and strict headless core boundaries.</td>
+                      <td><span class="badge done">Complete</span></td>
+                    </tr>
+                    <tr>
+                      <td>0.5 Scalar Foundations</td>
+                      <td>Generic <code>Scalar</code> trait over <code>f64</code>, <code>Interval</code>, <code>Dual</code>, <code>HyperDual</code>, <code>FixedI64</code>, and <code>Rational</code>.</td>
+                      <td><span class="badge done">Complete</span></td>
+                    </tr>
+                    <tr>
+                      <td>1.0 4D Cayley–Klein GA</td>
+                      <td>32-blade Clifford algebra parameterized by <code>σ = e₀²</code>, 4D motors, double rotations, and Euler–Arnold <code>so(4)</code> inertia.</td>
+                      <td><span class="badge done">Complete</span></td>
+                    </tr>
+                    <tr>
+                      <td>1.5 4D Regge Spacetime</td>
+                      <td>Coordinate-free 4-simplices, Cayley–Menger determinants, Schläfli identity, dynamic edge relaxation, and <code>SO(4)</code> loop holonomy.</td>
+                      <td><span class="badge done">Complete</span></td>
+                    </tr>
+                    <tr>
+                      <td>2.0 Herglotz Contact Dynamics</td>
+                      <td>Odd-dimensional <code>(q, p, s)</code> contact splitting integrator, <code>Dual</code>-AD forces, and 4D gravity modes (incl. 1/r³ Ehrenfest instability).</td>
+                      <td><span class="badge done">Complete</span></td>
+                    </tr>
+                    <tr>
+                      <td>2.5 Native Rust Telescope</td>
+                      <td><code>eframe</code> (<code>wgpu</code> + <code>egui</code> + <code>winit</code>) viewer with 4D→3D projection, <code>w</code>-slicer, deficit-colored hinges, and holonomy compass.</td>
+                      <td><span class="badge">Type-checked</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </section>
 
             <section class="section" id="how-lessons-work">
               <h2>How Lessons Work</h2>
               <div class="lesson-grid">
                 <article class="mini-card">
-                  <h3>First, the idea</h3>
-                  <p>Every page starts with the thing you are trying to understand in plain English before naming the formal term.</p>
+                  <h3>First, the dogma we break</h3>
+                  <p>Every unit names the mainstream assumption shared by Newton, MuJoCo, Houdini, and Blender before introducing its opposite.</p>
                 </article>
                 <article class="mini-card">
-                  <h3>Then, the shape</h3>
-                  <p>You learn which files and functions should exist, what each one owns, and how data moves between them.</p>
+                  <h3>Then, the module shape</h3>
+                  <p>You learn which crate owns the concept, which data flows in and out, and why the headless core never imports GPU libraries.</p>
                 </article>
                 <article class="mini-card">
-                  <h3>Then, the syntax</h3>
-                  <p>Syntax is explained as grammar, not pasted as mystery blocks. Function snippets appear only when a single function needs focused study.</p>
+                  <h3>Then, the exact math</h3>
+                  <p>Every exotic structure connects to a concrete geometric invariant you can check numerically to machine precision.</p>
                 </article>
                 <article class="mini-card">
-                  <h3>Finally, the check</h3>
-                  <p>Each unit ends with a verification list so you know whether the project is ready for the next layer.</p>
+                  <h3>Finally, the verification</h3>
+                  <p>Each unit ends with <code>cargo test</code> checks and exact residuals (Schläfli, Casimirs, holonomy trace, Interval validity).</p>
                 </article>
               </div>
             </section>
@@ -148,24 +157,43 @@
             <section class="section" id="rules">
               <h2>Teaching Rules</h2>
               <ul class="checklist">
-                <li><span class="box">✓</span><span>No full copy-paste engine files. The tutorial teaches structure, syntax, and connection points.</span></li>
-                <li><span class="box">✓</span><span>Small function snippets are allowed only when the surrounding parameters, callers, and result are explained.</span></li>
-                <li><span class="box">✓</span><span>Rendering is treated as a viewer. Physics stays headless and testable.</span></li>
-                <li><span class="box">✓</span><span>Every new concept answers: what problem does it solve, where does it live, who calls it, and how do we test it?</span></li>
+                <li><span class="box">✓</span><span>No full copy-paste engine files. Units explain ideas, module ownership, data flow, and verification invariants.</span></li>
+                <li><span class="box">✓</span><span>All physics and math crates remain strictly headless with zero external dependencies and <code>unsafe_code = "forbid"</code>.</span></li>
+                <li><span class="box">✓</span><span>Every new mathematical layer answers: what assumption does it replace, where does it live, what invariant proves it works, and how do we test it?</span></li>
               </ul>
+            </section>
+
+            <section class="section" id="units">
+              <h2>Units</h2>
+              <div class="lesson-grid">
+                <article class="mini-card">
+                  <h3>Unit 0: Setup Ground</h3>
+                  <p>Rust toolchain on Windows/Linux/macOS, the 5-crate workspace layout, and Cargo commands.</p>
+                  <a class="callout-link" href="./units/unit-0-setup.html">Open Unit 0</a>
+                </article>
+                <article class="mini-card">
+                  <h3>Unit 1: Scalars &amp; 4D GA</h3>
+                  <p>Swappable numeric backends, 4D Cayley–Klein motors, double rotations, and Euler–Arnold <code>so(4)</code> Casimirs.</p>
+                  <a class="callout-link" href="./units/unit-1-scalar-and-ga4.html">Open Unit 1</a>
+                </article>
+                <article class="mini-card">
+                  <h3>Unit 2: Regge &amp; Contact</h3>
+                  <p>Coordinate-free 4-simplices, Schläfli identity, edge relaxation, loop holonomy, Herglotz contact physics, and the telescope.</p>
+                  <a class="callout-link" href="./units/unit-2-regge-and-contact.html">Open Unit 2</a>
+                </article>
+              </div>
             </section>
 
             <section class="section" id="sync">
               <h2>Docs Sync Promise</h2>
-              <p>The tutorial should stay aligned with the approach of the codebase. If the engine changes from one architecture to another, the docs need an update. If a function is renamed but still plays the same role, the docs do not need noisy churn.</p>
-              <p class="note">The sync workflow is recorded in <code>.codex/docs-sync-workflow.md</code> so future tutorial updates have the same standard.</p>
+              <p>The tutorial tracks the actual architecture of the Rust workspace. Architecture updates live in <code>.codex/architecture.md</code>, completion tracking in <code>.codex/progress-checklist.md</code>, and sync rules in <code>.codex/docs-sync-workflow.md</code>.</p>
             </section>
           </div>
         </section>
       </main>
 
       <footer class="footer">
-        Sebastian Engine Tutorial. Built as static HTML so it opens directly in the browser and stays readable offline.
+        Sebastian Engine Tutorial — static offline-readable HTML companion to the Rust workspace.
       </footer>
     </div>
   </body>

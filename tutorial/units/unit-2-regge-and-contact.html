@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Unit 2: Regge Spacetime &amp; Contact Dynamics | Sebastian Engine Tutorial</title>
+    <meta name="description" content="Coordinate-free 4D Regge calculus, Schläfli identity, dynamic edge relaxation, SO(4) loop holonomy, Herglotz contact integrators, and the wgpu+egui 4D telescope.">
+    <link rel="stylesheet" href="../assets/styles.css">
+  </head>
+  <body>
+    <div class="site-shell">
+      <header class="topbar">
+        <div class="topbar-inner">
+          <a class="brand" href="../index.html">
+            <span class="brand-mark">SE</span>
+            <span>Sebastian Engine Tutorial</span>
+          </a>
+          <nav class="nav-links" aria-label="Tutorial navigation">
+            <a href="../index.html">Home</a>
+            <a href="./unit-0-setup.html">Unit 0</a>
+            <a href="./unit-1-scalar-and-ga4.html">Unit 1</a>
+          </nav>
+        </div>
+      </header>
+
+      <main>
+        <section class="hero">
+          <p class="kicker">Unit 2 · Milestones 1.5–2.5</p>
+          <h1>Coordinate-Free Regge Gravity &amp; Contact Dynamics</h1>
+          <p class="lede">Now we delete two more sacred cows: <strong>coordinates</strong> (replaced by squared edge lengths on glued 4-simplices) and <strong>Euler time-stepping with fake damping</strong> (replaced by a contact Hamiltonian splitting integrator on odd-dimensional phase space).</p>
+        </section>
+
+        <section class="page-layout">
+          <aside class="sidebar">
+            <strong>Unit 2</strong>
+            <a href="#regge">1.5 4D Regge calculus</a>
+            <a href="#relax">Dynamic edge relaxation</a>
+            <a href="#holonomy">Holonomy = deficit angle</a>
+            <a href="#contact">2.0 Herglotz contact physics</a>
+            <a href="#telescope">2.5 Native 4D telescope</a>
+            <a href="#verify">Verification invariants</a>
+          </aside>
+
+          <article class="content">
+            <section class="section" id="regge">
+              <h2>1.5 Coordinate-Free 4D Regge Calculus (<code>sebastian-regge</code>)</h2>
+              <p>A 4-simplex (pentachoron) has 5 vertices, 10 edges, and 10 triangular hinges. Inside <code>Simplex4&lt;T&gt;</code>, there are zero <code>(x, y, z, w)</code> coordinates — only squared edge lengths <code>s_ij = l_ij²</code>:</p>
+              <ul class="checklist">
+                <li><span class="box">✓</span><span><strong>4-volume:</strong> Computed from the 6×6 Cayley–Menger determinant: <code>V₄² = -det(CM₄) / 9216</code>.</span></li>
+                <li><span class="box">✓</span><span><strong>Dihedral angles:</strong> Computed from the inverse 4×4 edge Gram matrix rooted at a hinge vertex (exact <code>arccos(1/4)</code> for a regular 4-simplex).</span></li>
+                <li><span class="box">✓</span><span><strong>Curvature (deficit angle):</strong> Around an interior triangle <code>t</code>, <code>ε_t = 2π − Σ θ_{t,σ}</code>. A 3- or 4-simplex star gives positive curvature (<code>ε &gt; 0</code>); a 5-simplex star gives <strong>negative hyperbolic curvature</strong> (<code>ε ≈ −0.307 rad</code>).</span></li>
+                <li><span class="box">✓</span><span><strong>Schläfli identity:</strong> Running over <code>Dual&lt;f64&gt;</code> verifies <code>Σ_t A_t δθ_t = 0</code> to ~<code>1e-16</code> on arbitrary edge perturbations.</span></li>
+              </ul>
+            </section>
+
+            <section class="section" id="relax">
+              <h2>Dynamic Edge Relaxation</h2>
+              <p><code>ReggeComplex::relax_step</code> evolves interior squared edge lengths down the regularized Regge action <code>S_reg = Σ A_t ε_t − Λ Σ V₄ + ½k Σ(s_e − s0_e)²</code> using exact <code>Dual&lt;f64&gt;</code> gradients. A backtracking guard checks every 4-simplex before accepting each step so degenerate edge lengths never enter the complex, and <code>verify_all_interval</code> confirms strict validity under conservative <code>Interval</code> enclosures.</p>
+              <p class="note">Because an open finite patch has a scale mode, fixing outer boundary edges (<code>boundary_fixed_mask</code>) and adding anchor stiffness <code>k</code> keeps relaxation well-posed while letting curvature evolve dynamically.</p>
+            </section>
+
+            <section class="section" id="holonomy">
+              <h2>Curvature Is Holonomy (<code>holonomy.rs</code>)</h2>
+              <p>In general relativity, curvature reveals itself when you parallel-transport a vector around a closed loop and it returns rotated. <code>parallel_transport_around_hinge</code> factors each simplex's edge Gram matrix via Cholesky (<code>G = L Lᵀ</code>) to obtain the exact interior dihedral rotation <code>θ = atan2(L₃₃, L₃₂)</code> strictly from edge lengths, then multiplies the <code>SO(4)</code> transition matrices around the ring:</p>
+              <p>The resulting loop holonomy matrix <code>H ∈ SO(4)</code> fixes every vector tangent to the triangular hinge and rotates orthogonal vectors by the exact deficit angle: <code>tr(H) = 2 + 2cos(ε_t)</code>.</p>
+            </section>
+
+            <section class="section" id="contact">
+              <h2>2.0 Herglotz Contact Dynamics (<code>sebastian-dynamics</code>)</h2>
+              <p>Instead of Euler stepping with ad-hoc velocity clamping (<code>v *= 0.99</code>), bodies live on an odd-dimensional contact manifold <code>(q, p, s)</code> driven by <code>H(q, p, s) = ||p||²/(2m) + V(q) + γs</code>. Symmetric Strang splitting of the three exact contact sub-flows preserves the contact 1-form <code>Θ = ds − p·dq</code> and reduces cleanly to symplectic Störmer–Verlet when <code>γ = 0</code>.</p>
+              <p>Forces <code>∇V(q)</code> are computed automatically via <code>Dual&lt;f64&gt;</code>. You can switch live between flat 4D inverse-cube gravity (<code>F ∝ 1/r³</code>, illustrating Ehrenfest's orbital instability), curved <code>σ</code>-space potentials, Regge deficit-angle coupling, and a 4D harmonic test oscillator.</p>
+            </section>
+
+            <section class="section" id="telescope">
+              <h2>2.5 Native Rust Telescope (<code>sebastian-app --features gui</code>)</h2>
+              <p>Because the Regge core holds zero coordinates, <code>projection.rs</code> maintains a <strong>viewer-only</strong> 4D spring embedding so the rendered 4-simplex star visibly bends as edge lengths relax. Interior triangular hinges are colored with a diverging curvature map:</p>
+              <ul class="checklist">
+                <li><span class="box">✓</span><span><strong>Violet / magenta:</strong> negative hyperbolic deficit (<code>ε &lt; 0</code>)</span></li>
+                <li><span class="box">✓</span><span><strong>Cyan / slate:</strong> flat Euclidean (<code>ε ≈ 0</code>)</span></li>
+                <li><span class="box">✓</span><span><strong>Amber / coral:</strong> positive curvature / gravity well (<code>ε &gt; 0</code>)</span></li>
+              </ul>
+              <p>The side panel also displays a live <strong>Parallel-Transport Holonomy Compass</strong> comparing the initial normal vector against the vector returned after one loop around the interior hinge, plus Casimir <code>C₁</code>, Pfaffian <code>C₂</code>, and <code>Interval</code> validity.</p>
+            </section>
+
+            <section class="section" id="verify">
+              <h2>Verification Invariants</h2>
+              <pre><code>cargo test -p sebastian-regge -p sebastian-dynamics
+cargo run -p sebastian-app</code></pre>
+              <ul class="checklist">
+                <li><span class="box">✓</span><span>Regular 4-simplex matches <code>V₄ = √5 / 96</code> and <code>θ = arccos(1/4)</code>.</span></li>
+                <li><span class="box">✓</span><span>Loop holonomy satisfies <code>arccos((tr(H) - 2)/2) = |ε_t|</code> to <code>&lt; 1e-11</code> on deformed 3-, 4-, and 5-stars.</span></li>
+                <li><span class="box">✓</span><span><code>γ = 0</code> conserves harmonic energy to <code>&lt; 1e-4</code> over 2,000 steps; <code>γ &gt; 0</code> dissipates monotonically.</span></li>
+              </ul>
+              <nav class="unit-nav" aria-label="Unit navigation">
+                <a href="./unit-1-scalar-and-ga4.html">← Unit 1: Scalars &amp; 4D GA</a>
+                <a href="../index.html">Back to Tutorial Home →</a>
+              </nav>
+            </section>
+          </article>
+        </section>
+      </main>
+
+      <footer class="footer">
+        Sebastian Engine Tutorial — Unit 2 (Coordinate-Free Regge Spacetime &amp; Contact Dynamics).
+      </footer>
+    </div>
+  </body>
+</html>

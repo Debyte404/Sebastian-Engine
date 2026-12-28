@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Unit 0: Setup Ground | Sebastian Engine Tutorial</title>
-    <meta name="description" content="Unit 0 teaches the setup for Sebastian Engine: VS Code, compiler tools, CMake, Git, raylib, folders, and verification.">
+    <meta name="description" content="Unit 0 sets up the Rust workspace for Sebastian Engine on Windows, Linux, or macOS.">
     <link rel="stylesheet" href="../assets/styles.css">
   </head>
   <body>
@@ -17,253 +17,148 @@
           </a>
           <nav class="nav-links" aria-label="Tutorial navigation">
             <a href="../index.html">Home</a>
-            <a href="#checklist">Checklist</a>
-            <a href="#version-05">0.5</a>
+            <a href="./unit-1-scalar-and-ga4.html">Unit 1</a>
+            <a href="./unit-2-regge-and-contact.html">Unit 2</a>
           </nav>
         </div>
       </header>
 
       <main>
         <section class="hero">
-          <p class="kicker">Unit 0</p>
-          <h1>Setup Ground</h1>
-          <p class="lede">Before we write physics, we make sure the machine, editor, compiler, build system, and project folders all agree with each other. This unit is deliberately slow because broken setup makes every later lesson feel harder than it is.</p>
+          <p class="kicker">Unit 0 · Milestones 0.1–0.3</p>
+          <h1>Setup Ground &amp; Rust Workspace</h1>
+          <p class="lede">We replaced the original C++/CMake/raylib plan with a pure <strong>Rust</strong> workspace. Zero CMake scripts, zero manual library fetching, and zero OS-specific code inside the math or physics core.</p>
         </section>
 
         <section class="page-layout">
           <aside class="sidebar">
             <strong>Unit 0</strong>
-            <a href="#goal">Goal</a>
-            <a href="#mental-model">Mental model</a>
-            <a href="#version-01">0.1 Setup Ground</a>
-            <a href="#version-03">0.3 Project Skeleton</a>
-            <a href="#version-05">0.5 Foundations</a>
-            <a href="#raylib">raylib lifecycle</a>
+            <a href="#tools">Tool mental model</a>
+            <a href="#install">Cross-platform install</a>
+            <a href="#workspace">5-crate layout</a>
+            <a href="#commands">Daily Cargo commands</a>
             <a href="#checklist">Finish checklist</a>
           </aside>
 
           <article class="content">
-            <section class="section plain" id="goal">
-              <h2>What This Unit Gives You</h2>
-              <p>By the end of Unit 0, you should have a working local setup for a C++17 CMake project in VS Code. You should also understand what each tool is responsible for, so later errors are less mysterious.</p>
-              <p class="note">We are not building the engine yet. We are preparing the table where the engine will be built.</p>
-            </section>
-
-            <section class="section" id="mental-model">
-              <h2>The Setup Mental Model</h2>
-              <p>A C++ project is not one tool. It is a chain of tools. When something fails, we debug the chain instead of guessing.</p>
-              <table class="concept-table">
-                <thead>
-                  <tr>
-                    <th>Tool</th>
-                    <th>Job</th>
-                    <th>How to think about it</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>VS Code</td>
-                    <td>The editor where you read, write, navigate, and run tasks.</td>
-                    <td>It is your cockpit, not the compiler itself.</td>
-                  </tr>
-                  <tr>
-                    <td>MSVC toolchain</td>
-                    <td>The compiler and linker that turn C++ files into a Windows program.</td>
-                    <td>It is the machine shop. It does the heavy build work.</td>
-                  </tr>
-                  <tr>
-                    <td>CMake</td>
-                    <td>The project describer. It generates build files for your actual compiler.</td>
-                    <td>It answers: what targets exist, which files belong to them, and which libraries they use?</td>
-                  </tr>
-                  <tr>
-                    <td>raylib</td>
-                    <td>The rendering, window, and input helper for the sandbox app.</td>
-                    <td>It lets us see the physics without writing raw OpenGL setup.</td>
-                  </tr>
-                  <tr>
-                    <td>Git</td>
-                    <td>The timeline of your work.</td>
-                    <td>It lets us checkpoint progress and compare tutorial assumptions with real code changes.</td>
-                  </tr>
-                </tbody>
-              </table>
-            </section>
-
-            <section class="section" id="version-01">
-              <h2>0.1 Setup Ground</h2>
-              <p>Start with the tools. Do not create engine files until these checks are boring and repeatable.</p>
-
-              <h3>Install Visual Studio Build Tools</h3>
-              <p>Because you are coding in VS Code, you still need a real C++ compiler. On Windows, the most direct choice is Visual Studio 2022 Community or the Visual Studio Build Tools with the C++ desktop workload.</p>
-              <ul class="checklist">
-                <li><span class="box"></span><span>Install the workload named <strong>Desktop development with C++</strong>.</span></li>
-                <li><span class="box"></span><span>Make sure the MSVC compiler, Windows SDK, and CMake tools options are selected if the installer shows them.</span></li>
-                <li><span class="box"></span><span>After installation, restart VS Code so it can see new PATH and toolchain entries.</span></li>
-              </ul>
-
-              <h3>Install VS Code Extensions</h3>
-              <p>Use extensions as helpers, not magic. The important ones are C/C++ support and CMake project integration.</p>
-              <ul class="checklist">
-                <li><span class="box"></span><span><strong>C/C++</strong> from Microsoft gives IntelliSense, navigation, and debugging support.</span></li>
-                <li><span class="box"></span><span><strong>CMake Tools</strong> helps configure and build the project from inside VS Code.</span></li>
-              </ul>
-
-              <h3>Verify the Terminal</h3>
-              <p>Open a terminal in VS Code. You are checking whether the commands exist, not whether the engine works yet.</p>
-              <table class="concept-table">
-                <thead>
-                  <tr>
-                    <th>Check</th>
-                    <th>Expected meaning</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><code>cmake --version</code></td>
-                    <td>CMake is installed and reachable from your terminal.</td>
-                  </tr>
-                  <tr>
-                    <td><code>git --version</code></td>
-                    <td>Git is installed and available for checkpoints.</td>
-                  </tr>
-                  <tr>
-                    <td><code>cl</code></td>
-                    <td>The Microsoft compiler is visible in this terminal. If it is not, use a Developer PowerShell or configure VS Code through the CMake Tools kit picker.</td>
-                  </tr>
-                </tbody>
-              </table>
-              <p class="warning">If <code>cl</code> is not recognized in a normal terminal, that does not automatically mean the compiler is missing. MSVC often appears only inside a Developer PowerShell environment or through CMake Tools kit detection.</p>
-            </section>
-
-            <section class="section" id="version-03">
-              <h2>0.3 Project Skeleton</h2>
-              <p>The project folder should teach the architecture just by looking at it. We keep rendering, physics, math, tests, and docs separated from the beginning.</p>
-              <table class="concept-table">
-                <thead>
-                  <tr>
-                    <th>Folder</th>
-                    <th>Responsibility</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><code>src/math</code></td>
-                    <td>Standalone math types and helpers. This layer should not know raylib or physics exist.</td>
-                  </tr>
-                  <tr>
-                    <td><code>src/physics</code></td>
-                    <td>Rigid bodies, forces, integration, collisions, constraints, and the world step.</td>
-                  </tr>
-                  <tr>
-                    <td><code>src/app</code></td>
-                    <td>The sandbox program that opens a window and draws what the physics engine says happened.</td>
-                  </tr>
-                  <tr>
-                    <td><code>tests</code></td>
-                    <td>Small checks for math and physics behavior without opening a window.</td>
-                  </tr>
-                  <tr>
-                    <td><code>assets</code></td>
-                    <td>Images, models, textures, or recordings later. It can stay empty at the start.</td>
-                  </tr>
-                  <tr>
-                    <td><code>tutorial</code></td>
-                    <td>This learning site. It explains the project as it grows.</td>
-                  </tr>
-                </tbody>
-              </table>
-
-              <h3>Why CMake Files Get Split Later</h3>
-              <p>The root CMake file should describe the whole project. Subfolder CMake files should describe their local target. That prevents one giant build file from turning into a junk drawer.</p>
-              <p>The first setup can be small, but the destination is clear: app target in <code>src/app</code>, engine library target for reusable code, test target under <code>tests</code>.</p>
-            </section>
-
-            <section class="section" id="version-05">
-              <h2>0.5 Foundations</h2>
-              <p>CMake uses a few words repeatedly. Learn these before touching the first build file.</p>
-              <div class="lesson-grid">
-                <article class="mini-card">
-                  <h3>Minimum version</h3>
-                  <p>This tells CMake the oldest CMake behavior your project expects. If the installed CMake is older, the configure step stops early.</p>
-                </article>
-                <article class="mini-card">
-                  <h3>Project</h3>
-                  <p>This names the project and declares the language. For Sebastian Engine, the important language is C++.</p>
-                </article>
-                <article class="mini-card">
-                  <h3>Target</h3>
-                  <p>A target is something CMake builds, such as an executable app, a reusable engine library, or a test runner.</p>
-                </article>
-                <article class="mini-card">
-                  <h3>Linking</h3>
-                  <p>Linking connects your target to another library. The sandbox app links to raylib because raylib owns window and drawing functions.</p>
-                </article>
+            <section class="section plain" id="tools">
+              <h2>The Tool Mental Model</h2>
+              <p>In Rust, one tool handles building, dependency resolution, unit tests, and doc checks. Everything stays cleanly layered:</p>
+              <div class="table-wrap">
+                <table class="concept-table">
+                  <thead>
+                    <tr>
+                      <th>Tool / Layer</th>
+                      <th>Responsibility</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>rustc + cargo</td>
+                      <td>Compiler, workspace builder, dependency manager, and test runner. Requires <strong>Rust ≥ 1.95.0</strong> for the optional GUI crate.</td>
+                    </tr>
+                    <tr>
+                      <td>VS Build Tools (Windows)</td>
+                      <td>Provides the MSVC linker used by <code>x86_64-pc-windows-msvc</code>. No CMake or raylib SDK needed.</td>
+                    </tr>
+                    <tr>
+                      <td>eframe (wgpu + egui + winit)</td>
+                      <td>Isolated behind <code>--features gui</code> in <code>sebastian-app</code>. Uses DX12/Vulkan on Windows, Vulkan/GL on Linux, Metal on macOS.</td>
+                    </tr>
+                    <tr>
+                      <td>Git</td>
+                      <td>Tracks architectural milestones and keeps docs aligned via <code>.codex/docs-sync-workflow.md</code>.</td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
-
-              <h3>Out-of-source Build</h3>
-              <p>Build products should live in a separate build folder. Your source folder is for files you edit. Your build folder is for generated project files, temporary objects, and compiled programs. Keeping those separate makes cleanup simple.</p>
-              <p>When you see a folder named <code>build</code>, treat it as disposable. If configuration gets tangled, deleting the build folder is usually safer than deleting source files.</p>
             </section>
 
-            <section class="section" id="raylib">
-              <h2>1.0 Preview: raylib Window Lifecycle</h2>
-              <p>Unit 0 does not ask you to paste the first app yet, but you should understand the shape of it. The first visible program is a loop with four responsibilities.</p>
-              <table class="concept-table">
-                <thead>
-                  <tr>
-                    <th>raylib idea</th>
-                    <th>What it means</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><code>InitWindow</code></td>
-                    <td>Create the OS window and graphics context. The important inputs are width, height, and title.</td>
-                  </tr>
-                  <tr>
-                    <td><code>SetTargetFPS</code></td>
-                    <td>Ask raylib to pace the render loop at a target frame rate. This is not the final physics timestep, but it keeps the first demo readable.</td>
-                  </tr>
-                  <tr>
-                    <td><code>WindowShouldClose</code></td>
-                    <td>Ask whether the user pressed Escape or clicked the close button. This controls when the loop stops.</td>
-                  </tr>
-                  <tr>
-                    <td><code>BeginDrawing</code> and <code>EndDrawing</code></td>
-                    <td>Mark the drawing section of one frame. Drawing calls belong between these two calls.</td>
-                  </tr>
-                  <tr>
-                    <td><code>ClearBackground</code></td>
-                    <td>Reset the frame before drawing the next image. Without clearing, old pixels can remain visually confusing.</td>
-                  </tr>
-                  <tr>
-                    <td><code>CloseWindow</code></td>
-                    <td>Release the window and graphics resources before the program exits.</td>
-                  </tr>
-                </tbody>
-              </table>
-              <p class="note">raylib is allowed inside <code>src/app</code>. It is not allowed inside <code>src/math</code> or the core physics engine. That separation is one of the project rules.</p>
+            <section class="section" id="install">
+              <h2>Cross-Platform Install</h2>
+              <p>The entire engine runs natively on Windows, Linux, and macOS:</p>
+              <ul class="checklist">
+                <li><span class="box">✓</span><span><strong>Windows:</strong> Install Visual Studio Build Tools with <em>Desktop development with C++</em> (for the MSVC linker), then install Rust via <code>rustup</code>.</span></li>
+                <li><span class="box">✓</span><span><strong>Linux / macOS:</strong> Install system C linker (<code>build-essential</code> / Xcode CLT) and Rust via <code>rustup</code>.</span></li>
+                <li><span class="box">✓</span><span>Confirm your toolchain in a terminal with <code>rustc --version</code> and <code>cargo --version</code>.</span></li>
+              </ul>
+            </section>
+
+            <section class="section" id="workspace">
+              <h2>0.3 Workspace Skeleton</h2>
+              <p>The folder structure enforces the architectural boundary directly through Cargo dependencies, with <code>unsafe_code = "forbid"</code> set globally at the workspace root:</p>
+              <div class="table-wrap">
+                <table class="concept-table">
+                  <thead>
+                    <tr>
+                      <th>Crate</th>
+                      <th>Role</th>
+                      <th>External Deps</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>crates/sebastian-scalar</td>
+                      <td>Generic <code>Scalar</code> trait, <code>f64</code>, <code>Interval</code>, <code>Dual</code>, <code>HyperDual</code>, <code>FixedI64</code>, <code>Rational</code>.</td>
+                      <td>None</td>
+                    </tr>
+                    <tr>
+                      <td>crates/sebastian-ga4</td>
+                      <td>5-vector 4D Cayley–Klein GA, curvature toggle <code>σ = e₀²</code>, <code>Motor4</code>, <code>Inertia4</code>, Euler–Arnold <code>so(4)</code>.</td>
+                      <td>None</td>
+                    </tr>
+                    <tr>
+                      <td>crates/sebastian-regge</td>
+                      <td>Coordinate-free 4-simplices, Cayley–Menger determinants, Schläfli identity, edge relaxation, and <code>SO(4)</code> holonomy.</td>
+                      <td>None</td>
+                    </tr>
+                    <tr>
+                      <td>crates/sebastian-dynamics</td>
+                      <td>Herglotz contact splitting integrator, <code>Dual</code>-AD potentials, and 4D gravity modes inside <code>Universe4D</code>.</td>
+                      <td>None</td>
+                    </tr>
+                    <tr>
+                      <td>crates/sebastian-app</td>
+                      <td>Default headless telemetry runner; optional <code>--features gui</code> native 4D telescope.</td>
+                      <td>Optional <code>eframe</code></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="note">Keeping all math and physics crates free of windowing or GPU crates guarantees deterministic headless testing in CI and instant compilation.</p>
+            </section>
+
+            <section class="section" id="commands">
+              <h2>Daily Cargo Commands</h2>
+              <pre><code># Run every unit test across all 5 crates (headless, fast)
+cargo test --workspace
+
+# Run the headless 4D + Regge + Euler–Arnold telemetry report
+cargo run -p sebastian-app
+
+# Launch the native wgpu + egui + winit 4D telescope window
+cargo run -p sebastian-app --features gui</code></pre>
             </section>
 
             <section class="section" id="checklist">
               <h2>Finish Checklist</h2>
-              <p>Unit 0 is complete when these are true. Do not move on if the setup is half-working.</p>
               <ul class="checklist">
-                <li><span class="box"></span><span>VS Code opens this repository folder directly.</span></li>
-                <li><span class="box"></span><span>The Microsoft C++ toolchain is installed through Visual Studio or Build Tools.</span></li>
-                <li><span class="box"></span><span>CMake is available, or VS Code CMake Tools can find it.</span></li>
-                <li><span class="box"></span><span>Git can report the repository status from the VS Code terminal.</span></li>
-                <li><span class="box"></span><span>You understand the difference between source files, build output, and third-party libraries.</span></li>
-                <li><span class="box"></span><span>You can explain why raylib belongs to the app layer and not the physics layer.</span></li>
+                <li><span class="box">✓</span><span><code>rustc --version</code> reports ≥ 1.95.0.</span></li>
+                <li><span class="box">✓</span><span><code>cargo test --workspace</code> passes with zero warnings.</span></li>
+                <li><span class="box">✓</span><span><code>cargo run -p sebastian-app</code> prints curvature, Schläfli residual, Regge relaxation, holonomy, and Casimir telemetry.</span></li>
+                <li><span class="box">✓</span><span>You can explain why <code>eframe</code> lives behind an optional feature in <code>sebastian-app</code> rather than inside the physics crates.</span></li>
               </ul>
+              <nav class="unit-nav" aria-label="Unit navigation">
+                <a href="../index.html">← Tutorial Home</a>
+                <a href="./unit-1-scalar-and-ga4.html">Unit 1: Scalars &amp; 4D GA →</a>
+              </nav>
             </section>
           </article>
         </section>
       </main>
 
       <footer class="footer">
-        Sources used for setup direction: current CMake documentation through Context7 and current raylib documentation through Context7.
+        Sebastian Engine Tutorial — Unit 0 (Rust Workspace &amp; Headless Core).
       </footer>
     </div>
   </body>

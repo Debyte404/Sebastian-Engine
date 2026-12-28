@@ -1,0 +1,13 @@
+[package]
+name = "sebastian-dynamics"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+sebastian-scalar = { path = "../sebastian-scalar" }
+sebastian-ga4 = { path = "../sebastian-ga4" }
+sebastian-regge = { path = "../sebastian-regge" }
+
+[lints]
+workspace = true

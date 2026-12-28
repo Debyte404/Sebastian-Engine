@@ -1,0 +1,21 @@
+[package]
+name = "sebastian-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = []
+# Enable native wgpu + egui + winit desktop telescope:
+#   cargo run -p sebastian-app --features gui
+gui = ["dep:eframe"]
+
+[dependencies]
+sebastian-scalar = { path = "../sebastian-scalar" }
+sebastian-ga4 = { path = "../sebastian-ga4" }
+sebastian-regge = { path = "../sebastian-regge" }
+sebastian-dynamics = { path = "../sebastian-dynamics" }
+eframe = { version = "0.38", optional = true }
+
+[lints]
+workspace = true

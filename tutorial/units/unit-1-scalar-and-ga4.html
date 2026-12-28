@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Unit 1: Scalars &amp; 4D Cayley–Klein GA | Sebastian Engine Tutorial</title>
+    <meta name="description" content="Learn why Sebastian Engine swaps IEEE floats for generic numeric backends and replaces 3D Euler/quaternions with 4D Cayley–Klein Geometric Algebra and Euler–Arnold so(4) dynamics.">
+    <link rel="stylesheet" href="../assets/styles.css">
+  </head>
+  <body>
+    <div class="site-shell">
+      <header class="topbar">
+        <div class="topbar-inner">
+          <a class="brand" href="../index.html">
+            <span class="brand-mark">SE</span>
+            <span>Sebastian Engine Tutorial</span>
+          </a>
+          <nav class="nav-links" aria-label="Tutorial navigation">
+            <a href="../index.html">Home</a>
+            <a href="./unit-0-setup.html">Unit 0</a>
+            <a href="./unit-2-regge-and-contact.html">Unit 2</a>
+          </nav>
+        </div>
+      </header>
+
+      <main>
+        <section class="hero">
+          <p class="kicker">Unit 1 · Milestones 0.5–1.0</p>
+          <h1>Swappable Scalars &amp; 4D Geometric Algebra</h1>
+          <p class="lede">Mainstream engines (Newton, MuJoCo, Houdini, Blender) all hardcode IEEE floats, flat 3D space, and split position/rotation state. Unit 1 replaces both foundations at the trait and algebra level.</p>
+        </section>
+
+        <section class="page-layout">
+          <aside class="sidebar">
+            <strong>Unit 1</strong>
+            <a href="#scalars">0.5 Swappable scalars</a>
+            <a href="#ga4">1.0 Cayley–Klein 4D GA</a>
+            <a href="#curvature">The single σ dial</a>
+            <a href="#euler-arnold">4D Euler–Arnold &amp; Casimirs</a>
+            <a href="#verify">Verification invariants</a>
+          </aside>
+
+          <article class="content">
+            <section class="section" id="scalars">
+              <h2>0.5 Swappable Number Systems (<code>sebastian-scalar</code>)</h2>
+              <p>A single Rust trait, <code>Scalar</code>, abstracts arithmetic, elementary functions, and conservative sign queries (<code>is_certainly_positive</code>, <code>may_be_zero</code>). Every geometry and physics function runs generically over any conforming backend:</p>
+              <div class="table-wrap">
+                <table class="concept-table">
+                  <thead>
+                    <tr>
+                      <th>Backend</th>
+                      <th>What Failure Mode It Eliminates</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>f64</td>
+                      <td>Fast baseline execution and visual projection.</td>
+                    </tr>
+                    <tr>
+                      <td>Interval</td>
+                      <td>Carries outward-rounded <code>[lo, hi]</code> enclosures. Instead of silently producing <code>NaN</code>, a simplex whose volume straddles zero is explicitly flagged <code>Uncertain</code> or <code>Degenerate</code>.</td>
+                    </tr>
+                    <tr>
+                      <td>Dual&lt;T&gt;</td>
+                      <td>Exact first-order forward-mode automatic differentiation (<code>ε² = 0</code>) with zero heap allocation. Powers <code>∂S_R / ∂s_e</code> and <code>∇V(q)</code> directly.</td>
+                    </tr>
+                    <tr>
+                      <td>HyperDual&lt;T&gt;</td>
+                      <td>Exact second-order and mixed partial derivatives (<code>ε₁² = ε₂² = 0</code>) without finite-difference cancellation error.</td>
+                    </tr>
+                    <tr>
+                      <td>FixedI64</td>
+                      <td>Deterministic Q32.32 signed integer math for bit-exact cross-platform simulation experiments.</td>
+                    </tr>
+                    <tr>
+                      <td>Rational</td>
+                      <td>Exact reduced <code>i128</code> fractions and determinant sign predicates immune to floating-point rounding drift.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="section" id="ga4">
+              <h2>1.0 4D Plane-Based Cayley–Klein GA (<code>sebastian-ga4</code>)</h2>
+              <p>Instead of <code>Vec3</code>, quaternions, Euler angles, and 4×4 matrices, <code>sebastian-ga4</code> builds a 32-component Clifford algebra (<code>2⁵</code> blades) from 5 basis vectors: four spatial generators <code>e₁, e₂, e₃, e₄</code> (each squaring to <code>+1</code>) and one ideal/curvature generator <code>e₀</code>.</p>
+              <p>Every geometric object lives in the exact same multivector type: hyperplanes (grade 1), 2-planes &amp; twists (grade 2), lines (grade 3), and affine points (grade 4). Rigid motions are even-grade <code>Motor4</code> elements acting universally by the sandwich product <code>M · X · M̃</code>.</p>
+              <p>Because 4D has <strong>6 rotational planes</strong> (<code>E12, E13, E14, E23, E24, E34</code>) and 4 translation directions, a 4D body has <strong>10 degrees of freedom</strong> and can perform <em>double / isoclinic rotations</em> — spinning in two orthogonal planes simultaneously, something impossible in 3D.</p>
+            </section>
+
+            <section class="section" id="curvature">
+              <h2>One Scalar Flips the Universe: <code>σ = e₀²</code></h2>
+              <p>The entire constant-curvature geometry of 4D space hangs on one parameter <code>σ = e₀²</code>:</p>
+              <div class="table-wrap">
+                <table class="concept-table">
+                  <thead>
+                    <tr>
+                      <th>Value of σ</th>
+                      <th>Algebra &amp; Geometry</th>
+                      <th>Unit Translation Result</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>σ = -1</td>
+                      <td><code>Cl(4,1,0)</code> Hyperbolic 4-space (<code>H⁴</code>)</td>
+                      <td><code>x = tanh(1) ≈ 0.761594</code></td>
+                    </tr>
+                    <tr>
+                      <td>σ = 0</td>
+                      <td><code>Cl(4,0,1)</code> Euclidean 4-space (<code>E⁴</code>)</td>
+                      <td><code>x = 1.000000</code></td>
+                    </tr>
+                    <tr>
+                      <td>σ = +1</td>
+                      <td><code>Cl(5,0,0)</code> Spherical / Elliptic 4-space (<code>S⁴</code>)</td>
+                      <td><code>x = tan(1) ≈ 1.557408</code></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="note">All three behaviors fall automatically out of the exact same <code>exp_series</code> Taylor expansion on the translation bivector <code>e₀ᵢ</code> because <code>(e₀ᵢ)² = -σ</code>.</p>
+            </section>
+
+            <section class="section" id="euler-arnold">
+              <h2>4D Euler–Arnold Rigid-Body Dynamics on <code>so(4)</code></h2>
+              <p>In 3D, Euler's equations evolve a 3-vector angular momentum <code>L</code>. In 4D, angular velocity <code>Ω</code> and angular momentum <code>M</code> are <strong>6-component bivectors</strong> linked by four principal mass second moments <code>λ = [λ₁, λ₂, λ₃, λ₄]</code>, giving plane inertia <code>I_ij = λ_i + λ_j</code>.</p>
+              <p><code>euler_arnold_step</code> integrates <code>Ṁ = [M, Ω]</code> by pure <code>SO(4)</code> rotor conjugation (<code>M_{k+1} = ΔR̃ · M_k · ΔR</code>, <code>R_{k+1} = R_k · ΔR</code>). That preserves three exact invariants to machine precision forever:</p>
+              <ul class="checklist">
+                <li><span class="box">✓</span><span>World-frame angular momentum bivector: <code>L_world = R · M · R̃</code></span></li>
+                <li><span class="box">✓</span><span>First Casimir: <code>C₁ = Σ M_ij²</code></span></li>
+                <li><span class="box">✓</span><span>Second Casimir (4D Pfaffian / helicity, absent in 3D): <code>C₂ = M₁₂M₃₄ − M₁₃M₂₄ + M₁₄M₂₃</code></span></li>
+              </ul>
+            </section>
+
+            <section class="section" id="verify">
+              <h2>Verification Invariants</h2>
+              <pre><code>cargo test -p sebastian-scalar -p sebastian-ga4</code></pre>
+              <ul class="checklist">
+                <li><span class="box">✓</span><span><code>HyperDual</code> matches analytical mixed second derivatives to <code>&lt; 1e-14</code>.</span></li>
+                <li><span class="box">✓</span><span><code>Rational</code> exact determinant catches <code>1e-18</code> perturbations that floats lose.</span></li>
+                <li><span class="box">✓</span><span>Double rotation <code>(E12, E34 by π/2)</code> maps <code>[1,0,1,0] → [0,1,0,1]</code>.</span></li>
+                <li><span class="box">✓</span><span>800 asymmetric Euler–Arnold tumbling steps keep <code>L_world</code>, <code>C₁</code>, and <code>C₂</code> within <code>1e-11</code>.</span></li>
+              </ul>
+              <nav class="unit-nav" aria-label="Unit navigation">
+                <a href="./unit-0-setup.html">← Unit 0: Setup Ground</a>
+                <a href="./unit-2-regge-and-contact.html">Unit 2: Regge &amp; Contact →</a>
+              </nav>
+            </section>
+          </article>
+        </section>
+      </main>
+
+      <footer class="footer">
+        Sebastian Engine Tutorial — Unit 1 (Swappable Scalars &amp; 4D Cayley–Klein GA).
+      </footer>
+    </div>
+  </body>
+</html>

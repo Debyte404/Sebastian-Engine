@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/sebastian-scalar",
+    "crates/sebastian-ga4",
+    "crates/sebastian-regge",
+    "crates/sebastian-dynamics",
+    "crates/sebastian-app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
