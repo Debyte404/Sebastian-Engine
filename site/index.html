@@ -330,6 +330,30 @@ cargo run --release -p sebastian-app -- \
       </div>
     </footer>
 
+    <!-- Expandable Fullscreen Playable Lab Modal -->
+    <div class="lab-modal" id="lab-modal" hidden role="dialog" aria-modal="true" aria-labelledby="lab-modal-title">
+      <div class="lab-modal-backdrop" id="lab-modal-backdrop"></div>
+      <div class="chassis lab-modal-shell">
+        <span class="screw screw-tl" aria-hidden="true"></span>
+        <span class="screw screw-tr" aria-hidden="true"></span>
+        <span class="screw screw-bl" aria-hidden="true"></span>
+        <span class="screw screw-br" aria-hidden="true"></span>
+        <div class="bezel-head lab-modal-head">
+          <div class="bezel-title">
+            <span class="led led-sapphire led-sm" aria-hidden="true"></span>
+            <span class="mono" id="lab-modal-title">LIVE PLAYABLE VIEWPORT</span>
+          </div>
+          <div class="lab-modal-head-actions">
+            <span class="transport-readout mono" id="lab-modal-status">Running</span>
+            <button type="button" class="transport-btn" id="lab-modal-close" aria-label="Close expanded viewport">&times; Close</button>
+          </div>
+        </div>
+        <div class="lab-modal-stage" id="lab-modal-stage"></div>
+        <div class="lab-modal-controls" id="lab-modal-controls"></div>
+      </div>
+    </div>
+
+    <script src="./sims.js" defer></script>
     <script src="./app.js" defer></script>
   </body>
 </html>

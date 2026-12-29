@@ -1,4 +1,6 @@
-/* Sebastian Engine — Integrated Hardware Viewport Controller & Live 3D Sim Renderers */
+/* Sebastian Engine — Integrated Hardware Viewport Controller,
+ * Live Indefinite Simulators & Expandable Playable Lab Modal
+ */
 
 const FALLBACK_MANIFEST = {
   telemetry: {
@@ -13,8 +15,9 @@ const FALLBACK_MANIFEST = {
   demos: [],
 };
 
-const demoCache = new Map(); // slug -> Promise<object>
-const bayStates = new Map(); // slug -> bay controller object
+const demoCache = new Map();
+const bayStates = new Map();
+let activeModalBay = null;
 
 function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
@@ -39,31 +42,19 @@ function addScrews(parent) {
 
 function formatBytes(bytes) {
   if (!bytes || bytes <= 0) return "v0.2.0";
-  if (bytes < 1024) return `${bytes} B`;
-  return `${(bytes / 1024).toFixed(1)} KB`;
+  return bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`;
 }
 
 function statBadgesFor(demo) {
   const s = demo.stats || {};
-  const pills = [];
-  if (demo.slug === "wrecking-ball") {
-    pills.push(`${s.bricks ?? 33} bricks`, `${s.bricks_displaced ?? 33} displaced`, `${Number(s.ball_mass_kg ?? 36).toFixed(0)} kg ball`);
-  } else if (demo.slug === "fabric-cut") {
-    pills.push(`${s.severed_links ?? 122} links severed`, `${s.vertices ?? 192} nodes`, "Drag to cut");
-  } else if (demo.slug === "water-particles") {
-    pills.push(`${s.particles ?? 225} SPH spheres`, "Brass deflector", "Dam break");
-  } else if (demo.slug === "two-body-orbit") {
-    pills.push("2 bodies", `drift ${s.energy_drift ?? "1.99e-5"}`, "Symplectic");
-  } else if (demo.slug === "three-body") {
-    pills.push("3 bodies", `drift ${s.energy_drift ?? "1.02e-4"}`, "Figure-eight");
-  } else if (demo.slug === "euler-arnold-4d") {
-    pills.push("6-plane so(4)", `C1 drift ${s.casimir_1_drift ?? "1.38e-12"}`, `C2 drift ${s.pfaffian_c2_drift ?? "2.33e-13"}`);
-  } else if (demo.slug === "regge-curvature-star") {
-    pills.push("5 glued 4-simplices", "Squared edges", "SO(4) holonomy");
-  } else if (demo.frames) {
-    pills.push(`${demo.frames} frames`);
-  }
-  return pills;
+  if (demo.slug === "wrecking-ball") return [`${s.bricks ?? 33} bricks`, `${s.bricks_displaced ?? 33} displaced`, `${Number(s.ball_mass_kg ?? 36).toFixed(0)} kg ball`];
+  if (demo.slug === "fabric-cut") return ["Live joint cutting", "White springs + red nodes", "Expandable editor"];
+  if (demo.slug === "water-particles") return ["Live 3D liquid", "Brass deflector", "Drop Wave burst"];
+  if (demo.slug === "two-body-orbit") return ["Runs indefinitely", "4th-order symplectic", "Live 3D orbits"];
+  if (demo.slug === "three-body") return ["Runs indefinitely", "Figure-eight & chaos", "Preset switcher"];
+  if (demo.slug === "euler-arnold-4d") return ["6-plane so(4)", `C1 drift ${s.casimir_1_drift ?? "1.38e-12"}`, `C2 drift ${s.pfaffian_c2_drift ?? "2.33e-13"}`];
+  if (demo.slug === "regge-curvature-star") return ["5 glued 4-simplices", "Squared edges", "SO(4) holonomy"];
+  return demo.frames ? [`${demo.frames} frames`] : [];
 }
 
 function fetchDemoJson(demo) {
@@ -79,126 +70,7 @@ function fetchDemoJson(demo) {
   return demoCache.get(demo.slug);
 }
 
-/* ---------- Simple 3D camera projection helper ---------- */
-function project3(p, yaw, pitch, dist, cx, cy, scale) {
-  const cyaw = Math.cos(yaw), syaw = Math.sin(yaw);
-  const cp = Math.cos(pitch), sp = Math.sin(pitch);
-  const x1 = p[0] * cyaw - p[2] * syaw;
-  const z1 = p[0] * syaw + p[2] * cyaw;
-  const y2 = p[1] * cp - z1 * sp;
-  const z2 = p[1] * sp + z1 * cp + dist;
-  const inv = scale / Math.max(0.4, z2);
-  return [cx + x1 * inv, cy - y2 * inv, z2];
-}
-
-function drawGridFloor(ctx, yaw, pitch, dist, cx, cy, scale, floorY = 0, radius = 3.2) {
-  ctx.save();
-  ctx.strokeStyle = "rgba(130, 148, 175, 0.14)";
-  ctx.lineWidth = 1;
-  const steps = 6;
-  for (let i = -steps; i <= steps; i++) {
-    const t = (i / steps) * radius;
-    const a = project3([-radius, floorY, t], yaw, pitch, dist, cx, cy, scale);
-    const b = project3([radius, floorY, t], yaw, pitch, dist, cx, cy, scale);
-    const c = project3([t, floorY, -radius], yaw, pitch, dist, cx, cy, scale);
-    const d = project3([t, floorY, radius], yaw, pitch, dist, cx, cy, scale);
-    ctx.beginPath();
-    ctx.moveTo(a[0], a[1]);
-    ctx.lineTo(b[0], b[1]);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(c[0], c[1]);
-    ctx.lineTo(d[0], d[1]);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-/* ---------- Live interactive cloth cut mini-solver ---------- */
-function createInteractiveCloth(restFrame) {
-  const verts = restFrame.verts.map((v) => ({
-    x: v[0], y: v[1], z: v[2],
-    ox: v[0], oy: v[1], oz: v[2],
-    pinned: v[1] > 2.48,
-  }));
-  const tris = restFrame.tris.map((t) => [t[0], t[1], t[2]]);
-  const edgeMap = new Map();
-  const addEdge = (a, b) => {
-    const k = a < b ? `${a}_${b}` : `${b}_${a}`;
-    if (edgeMap.has(k)) return;
-    const dx = verts[b].x - verts[a].x;
-    const dy = verts[b].y - verts[a].y;
-    const dz = verts[b].z - verts[a].z;
-    edgeMap.set(k, { a, b, rest: Math.hypot(dx, dy, dz), alive: true });
-  };
-  for (const [a, b, c] of tris) {
-    addEdge(a, b);
-    addEdge(b, c);
-    addEdge(c, a);
-  }
-  return { verts, tris, springs: Array.from(edgeMap.values()), cutCount: 0, t: 0 };
-}
-
-function stepInteractiveCloth(cloth, dt) {
-  cloth.t += dt;
-  const g = -6.8;
-  const wind = Math.sin(cloth.t * 2.1) * 1.15;
-  for (const v of cloth.verts) {
-    if (v.pinned) continue;
-    const vx = (v.x - v.ox) * 0.985;
-    const vy = (v.y - v.oy) * 0.985;
-    const vz = (v.z - v.oz) * 0.985;
-    v.ox = v.x; v.oy = v.y; v.oz = v.z;
-    v.x += vx;
-    v.y += vy + g * dt * dt;
-    v.z += vz + (wind + 0.35 * Math.cos(v.x * 2.0 + cloth.t * 2.7)) * dt * dt;
-    if (v.y < 0.05) v.y = 0.05;
-  }
-  for (let it = 0; it < 6; it++) {
-    for (const sp of cloth.springs) {
-      if (!sp.alive) continue;
-      const a = cloth.verts[sp.a], b = cloth.verts[sp.b];
-      const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
-      const d = Math.hypot(dx, dy, dz) || 1e-6;
-      const corr = (d - sp.rest) / d;
-      if (a.pinned && !b.pinned) {
-        b.x -= dx * corr; b.y -= dy * corr; b.z -= dz * corr;
-      } else if (!a.pinned && b.pinned) {
-        a.x += dx * corr; a.y += dy * corr; a.z += dz * corr;
-      } else if (!a.pinned && !b.pinned) {
-        a.x += dx * corr * 0.5; a.y += dy * corr * 0.5; a.z += dz * corr * 0.5;
-        b.x -= dx * corr * 0.5; b.y -= dy * corr * 0.5; b.z -= dz * corr * 0.5;
-      }
-    }
-  }
-}
-
-function cutClothAtScreen(cloth, sx, sy, w, h, yaw, pitch, dist, scale, radiusPx = 18) {
-  const cx = w * 0.5, cy = h * 0.62;
-  let cut = 0;
-  for (const sp of cloth.springs) {
-    if (!sp.alive) continue;
-    const va = cloth.verts[sp.a], vb = cloth.verts[sp.b];
-    const mx = 0.5 * (va.x + vb.x), my = 0.5 * (va.y + vb.y), mz = 0.5 * (va.z + vb.z);
-    const pr = project3([mx, my - 1.0, mz], yaw, pitch, dist, cx, cy, scale);
-    if (Math.hypot(pr[0] - sx, pr[1] - sy) < radiusPx) {
-      sp.alive = false;
-      cut++;
-    }
-  }
-  cloth.cutCount += cut;
-  if (cut > 0) {
-    const alive = new Set();
-    for (const sp of cloth.springs) {
-      if (sp.alive) alive.add(sp.a < sp.b ? `${sp.a}_${sp.b}` : `${sp.b}_${sp.a}`);
-    }
-    const edgeOk = (a, b) => alive.has(a < b ? `${a}_${b}` : `${b}_${a}`);
-    cloth.tris = cloth.tris.filter(([a, b, c]) => edgeOk(a, b) && edgeOk(b, c) && edgeOk(c, a));
-  }
-  return cut;
-}
-
-/* ---------- Per-demo Canvas2D live renderers ---------- */
+/* ---------- Exact Rust export Canvas2D renderers (wrecking-ball, 4D, Regge) ---------- */
 function rotateVecByQuat(v, q) {
   const [w, x, y, z] = q;
   const tx = 2 * (y * v[2] - z * v[1]);
@@ -211,269 +83,90 @@ function rotateVecByQuat(v, q) {
   ];
 }
 
-function drawWreckingBall(ctx, data, fi, state, w, h) {
+function drawWreckingBallExport(ctx, data, fi, bay, w, h) {
+  const { proj3, drawGridFloor } = window.SebastianSims;
   const frame = data.frames[fi];
-  const cx = w * 0.44, cy = h * 0.64, scale = Math.min(w, h) * 0.94;
-  drawGridFloor(ctx, state.yaw, state.pitch, state.dist, cx, cy, scale, -0.02, 4.0);
+  const cx = w * 0.45, cy = h * 0.65, scale = Math.min(w, h) * 0.96;
+  drawGridFloor(ctx, bay.yaw, bay.pitch, bay.dist, cx, cy, scale, -0.02, 4.0, 0.16);
 
   const piv = data.pivot;
   const bp = frame.ball;
-  const p0 = project3([piv[0], piv[1] - 1.15, piv[2]], state.yaw, state.pitch, state.dist, cx, cy, scale);
-  const pb = project3([bp[0], bp[1] - 1.15, bp[2]], state.yaw, state.pitch, state.dist, cx, cy, scale);
+  const p0 = proj3([piv[0], piv[1] - 1.15, piv[2]], bay.yaw, bay.pitch, bay.dist, cx, cy, scale);
+  const pb = proj3([bp[0], bp[1] - 1.15, bp[2]], bay.yaw, bay.pitch, bay.dist, cx, cy, scale);
 
-  // Depth-sorted bricks
-  const brickColors = ["#b54a33", "#9b3c2c", "#c4573a", "#8a3629"];
-  const items = [];
-  for (let i = 0; i < frame.bricks.length; i++) {
-    const b = frame.bricks[i];
-    const meta = data.brick_meta[i];
-    const c = project3([b.p[0], b.p[1] - 1.15, b.p[2]], state.yaw, state.pitch, state.dist, cx, cy, scale);
-    items.push({ z: c[2], b, meta, idx: i });
-  }
-  items.sort((a, b) => b.z - a.z);
+  const colors = ["#c85032", "#a83e29", "#d6623d", "#8d3425"];
+  const items = frame.bricks
+    .map((b, i) => ({
+      b,
+      meta: data.brick_meta[i],
+      z: proj3([b.p[0], b.p[1] - 1.15, b.p[2]], bay.yaw, bay.pitch, bay.dist, cx, cy, scale)[2],
+    }))
+    .sort((a, b) => b.z - a.z);
 
-  const cubeCorners = [
-    [-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],
-    [-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1],
-  ];
-  const faces = [
-    [0,1,2,3], [4,5,6,7], [0,1,5,4], [2,3,7,6], [0,3,7,4], [1,2,6,5],
-  ];
-
+  const cc = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+  const faces = [[0,1,2,3],[4,5,6,7],[0,1,5,4],[2,3,7,6],[0,3,7,4],[1,2,6,5]];
   for (const it of items) {
     const [hx, hy, hz] = it.meta.h;
-    const pts = cubeCorners.map((cc) => {
-      const rv = rotateVecByQuat([cc[0] * hx, cc[1] * hy, cc[2] * hz], it.b.q);
-      return project3(
-        [it.b.p[0] + rv[0], it.b.p[1] + rv[1] - 1.15, it.b.p[2] + rv[2]],
-        state.yaw, state.pitch, state.dist, cx, cy, scale
-      );
+    const pts = cc.map((c) => {
+      const rv = rotateVecByQuat([c[0] * hx, c[1] * hy, c[2] * hz], it.b.q);
+      return proj3([it.b.p[0] + rv[0], it.b.p[1] + rv[1] - 1.15, it.b.p[2] + rv[2]], bay.yaw, bay.pitch, bay.dist, cx, cy, scale);
     });
-    const base = brickColors[it.meta.c % brickColors.length];
+    const base = colors[it.meta.c % colors.length];
     ctx.strokeStyle = "rgba(18, 10, 8, 0.72)";
-    ctx.lineWidth = 0.8;
-    for (let f = 0; f < faces.length; f++) {
-      const face = faces[f];
+    ctx.lineWidth = 0.85;
+    for (let f = 0; f < 6; f++) {
       ctx.fillStyle = base;
-      ctx.globalAlpha = f === 3 ? 1.0 : f === 0 || f === 1 ? 0.88 : 0.72;
+      ctx.globalAlpha = f === 3 ? 1 : f < 2 ? 0.86 : 0.72;
       ctx.beginPath();
-      ctx.moveTo(pts[face[0]][0], pts[face[0]][1]);
-      for (let k = 1; k < 4; k++) ctx.lineTo(pts[face[k]][0], pts[face[k]][1]);
+      ctx.moveTo(pts[faces[f][0]][0], pts[faces[f][0]][1]);
+      for (let k = 1; k < 4; k++) ctx.lineTo(pts[faces[f][k]][0], pts[faces[f][k]][1]);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
     }
-    ctx.globalAlpha = 1.0;
+    ctx.globalAlpha = 1;
   }
 
-  // Cable & pivot mount
-  ctx.strokeStyle = "rgba(180, 192, 208, 0.85)";
-  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = "rgba(195, 208, 224, 0.88)";
+  ctx.lineWidth = 2.6;
   ctx.beginPath();
   ctx.moveTo(p0[0], p0[1]);
   ctx.lineTo(pb[0], pb[1]);
   ctx.stroke();
-
   ctx.fillStyle = "#d99543";
   ctx.beginPath();
   ctx.arc(p0[0], p0[1], 5.5, 0, Math.PI * 2);
   ctx.fill();
 
-  // Steel wrecking ball
   const br = (data.ball_radius * scale) / Math.max(1.2, pb[2]);
-  const grad = ctx.createRadialGradient(pb[0] - br * 0.35, pb[1] - br * 0.35, br * 0.1, pb[0], pb[1], br);
-  grad.addColorStop(0, "#eef2f7");
-  grad.addColorStop(0.45, "#8f98a6");
-  grad.addColorStop(1, "#272d36");
+  const grad = ctx.createRadialGradient(pb[0] - br * 0.35, pb[1] - br * 0.35, br * 0.08, pb[0], pb[1], br);
+  grad.addColorStop(0, "#ffffff");
+  grad.addColorStop(0.42, "#9ca6b5");
+  grad.addColorStop(1, "#222730");
   ctx.fillStyle = grad;
   ctx.beginPath();
   ctx.arc(pb[0], pb[1], br, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = "rgba(255,255,255,0.22)";
-  ctx.lineWidth = 1;
-  ctx.stroke();
   return `Frame ${fi + 1}/${data.frames.length} · ${data.brick_meta.length} bricks`;
 }
 
-function drawFabricCut(ctx, data, fi, state, w, h) {
-  const cx = w * 0.5, cy = h * 0.62, scale = Math.min(w, h) * 1.15;
-  drawGridFloor(ctx, state.yaw, state.pitch, state.dist, cx, cy, scale, -1.0, 2.8);
-
-  // Support bar
-  const bL = project3([-1.85, 1.58, 0], state.yaw, state.pitch, state.dist, cx, cy, scale);
-  const bR = project3([1.85, 1.58, 0], state.yaw, state.pitch, state.dist, cx, cy, scale);
-  ctx.strokeStyle = "#d99543";
-  ctx.lineWidth = 5;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(bL[0], bL[1]);
-  ctx.lineTo(bR[0], bR[1]);
-  ctx.stroke();
-
-  let verts, tris, blade = null, bladeActive = false;
-  if (state.liveCloth) {
-    verts = state.liveCloth.verts.map((v) => [v.x, v.y, v.z]);
-    tris = state.liveCloth.tris;
-  } else {
-    const fr = data.frames[fi];
-    verts = fr.verts;
-    tris = fr.tris;
-    blade = fr.blade;
-    bladeActive = fr.blade_active;
-  }
-
-  const proj = verts.map((v) => project3([v[0], v[1] - 1.0, v[2]], state.yaw, state.pitch, state.dist, cx, cy, scale));
-  const sorted = tris
-    .map((t) => ({ t, z: (proj[t[0]][2] + proj[t[1]][2] + proj[t[2]][2]) / 3 }))
-    .sort((a, b) => b.z - a.z);
-
-  for (const { t } of sorted) {
-    const a = proj[t[0]], b = proj[t[1]], c = proj[t[2]];
-    const ux = b[0] - a[0], uy = b[1] - a[1];
-    const vx = c[0] - a[0], vy = c[1] - a[1];
-    const shade = Math.min(1, Math.max(0.28, 0.52 + (ux * vy - uy * vx) * 0.002));
-    const r = Math.round(215 * shade);
-    const g = Math.round(118 * shade);
-    const bl = Math.round(62 * shade);
-    ctx.fillStyle = `rgb(${r},${g},${bl})`;
-    ctx.strokeStyle = "rgba(42, 18, 8, 0.35)";
-    ctx.lineWidth = 0.6;
-    ctx.beginPath();
-    ctx.moveTo(a[0], a[1]);
-    ctx.lineTo(b[0], b[1]);
-    ctx.lineTo(c[0], c[1]);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  if (blade && bladeActive) {
-    const bp = project3([blade[0], blade[1] - 1.0, blade[2]], state.yaw, state.pitch, state.dist, cx, cy, scale);
-    ctx.save();
-    ctx.strokeStyle = "#f7cc83";
-    ctx.fillStyle = "rgba(255, 224, 166, 0.85)";
-    ctx.shadowColor = "#d99543";
-    ctx.shadowBlur = 14;
-    ctx.beginPath();
-    ctx.arc(bp[0], bp[1], 13, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-  }
-  if (state.liveCloth) {
-    return `LIVE TEAR · ${state.liveCloth.cutCount} cut · ${tris.length} tris`;
-  }
-  return `Frame ${fi + 1}/${data.frames.length} · ${tris.length} tris (drag to slice)`;
-}
-
-function drawWater(ctx, data, fi, state, w, h) {
-  const frame = data.frames[fi];
-  const cx = w * 0.5, cy = h * 0.66, scale = Math.min(w, h) * 1.12;
-  const [hx, hz] = data.tank_half;
-  drawGridFloor(ctx, state.yaw, state.pitch, state.dist, cx, cy, scale, -0.58, 2.3);
-
-  // Tank wireframe edges
-  const corners = [
-    [-hx,-0.55,-hz],[hx,-0.55,-hz],[hx,-0.55,hz],[-hx,-0.55,hz],
-    [-hx,1.45,-hz],[hx,1.45,-hz],[hx,1.45,hz],[-hx,1.45,hz],
-  ].map((p) => project3(p, state.yaw, state.pitch, state.dist, cx, cy, scale));
-  const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
-  ctx.strokeStyle = "rgba(138, 156, 178, 0.35)";
-  ctx.lineWidth = 1.2;
-  for (const [a, b] of edges) {
-    ctx.beginPath();
-    ctx.moveTo(corners[a][0], corners[a][1]);
-    ctx.lineTo(corners[b][0], corners[b][1]);
-    ctx.stroke();
-  }
-
-  // Brass deflector pillar
-  const [px, , pr] = data.pillar;
-  const pBot = project3([px, -0.55, 0], state.yaw, state.pitch, state.dist, cx, cy, scale);
-  const pTop = project3([px, 0.72, 0], state.yaw, state.pitch, state.dist, cx, cy, scale);
-  const pRad = (pr * scale) / Math.max(1.2, pBot[2]);
-  ctx.save();
-  ctx.fillStyle = "rgba(217, 149, 67, 0.25)";
-  ctx.strokeStyle = "#d99543";
-  ctx.lineWidth = 1.6;
-  ctx.fillRect(pBot[0] - pRad, pTop[1], pRad * 2, pBot[1] - pTop[1]);
-  ctx.beginPath();
-  ctx.ellipse(pTop[0], pTop[1], pRad, pRad * 0.35, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-
-  // Depth-sorted water spheres
-  const drops = frame.particles
-    .map((p) => project3([p[0], p[1] - 0.55, p[2]], state.yaw, state.pitch, state.dist, cx, cy, scale))
-    .sort((a, b) => b[2] - a[2]);
-  for (const d of drops) {
-    const r = Math.max(2.6, (data.particle_radius * 1.15 * scale) / Math.max(1.2, d[2]));
-    const grad = ctx.createRadialGradient(d[0] - r * 0.35, d[1] - r * 0.35, r * 0.1, d[0], d[1], r);
-    grad.addColorStop(0, "#d8f5ff");
-    grad.addColorStop(0.42, "#389fdf");
-    grad.addColorStop(1, "#0d3962");
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(d[0], d[1], r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  return `Frame ${fi + 1}/${data.frames.length} · ${drops.length} SPH spheres`;
-}
-
-function drawOrbits(ctx, data, fi, state, w, h) {
-  const cx = w * 0.5, cy = h * 0.52, scale = Math.min(w, h) * 1.05;
-  drawGridFloor(ctx, state.yaw, state.pitch, state.dist, cx, cy, scale, -1.25, 2.8);
-  const colors = [
-    ["#f6b868", "#d99543"],
-    ["#8dd3fa", "#3d95cf"],
-    ["#f28478", "#d44d41"],
-  ];
-  const nBodies = data.radii.length;
-  for (let b = 0; b < nBodies; b++) {
-    const [hi, mid] = colors[b % colors.length];
-    ctx.strokeStyle = mid;
-    ctx.lineWidth = 2;
-    ctx.globalAlpha = 0.72;
-    ctx.beginPath();
-    for (let k = 0; k <= fi; k++) {
-      const p = project3(data.frames[k].bodies[b], state.yaw, state.pitch, state.dist, cx, cy, scale);
-      if (k === 0) ctx.moveTo(p[0], p[1]);
-      else ctx.lineTo(p[0], p[1]);
-    }
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-
-    const head = project3(data.frames[fi].bodies[b], state.yaw, state.pitch, state.dist, cx, cy, scale);
-    const r = Math.max(5, (data.radii[b] * scale) / Math.max(1.2, head[2]));
-    const grad = ctx.createRadialGradient(head[0] - r * 0.3, head[1] - r * 0.3, r * 0.1, head[0], head[1], r * 1.5);
-    grad.addColorStop(0, "#ffffff");
-    grad.addColorStop(0.35, hi);
-    grad.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(head[0], head[1], r * 1.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  return `Frame ${fi + 1}/${data.frames.length} · ${nBodies} bodies · drift ${data.stats?.energy_drift ?? ""}`;
-}
-
-function drawTesseract(ctx, data, fi, state, w, h) {
+function drawTesseractExport(ctx, data, fi, bay, w, h) {
+  const { proj3, drawGridFloor } = window.SebastianSims;
   const frame = data.frames[fi];
   const cx = w * 0.5, cy = h * 0.52, scale = Math.min(w, h) * 1.05;
-  drawGridFloor(ctx, state.yaw, state.pitch, state.dist, cx, cy, scale, -1.65, 2.8);
-  const pts = frame.verts3.map((v) => project3(v, state.yaw, state.pitch, state.dist, cx, cy, scale));
+  drawGridFloor(ctx, bay.yaw, bay.pitch, bay.dist, cx, cy, scale, -1.65, 2.8, 0.14);
+  const pts = frame.verts3.map((v) => proj3(v, bay.yaw, bay.pitch, bay.dist, cx, cy, scale));
   for (const [a, b] of data.edges) {
     const wd = 0.5 * (frame.w[a] + frame.w[b]);
-    ctx.strokeStyle = wd < 0 ? "rgba(217, 149, 67, 0.92)" : "rgba(130, 190, 232, 0.65)";
-    ctx.lineWidth = wd < 0 ? 2.1 : 1.3;
+    ctx.strokeStyle = wd < 0 ? "rgba(235, 162, 68, 0.94)" : "rgba(128, 198, 240, 0.72)";
+    ctx.lineWidth = wd < 0 ? 2.2 : 1.3;
     ctx.beginPath();
     ctx.moveTo(pts[a][0], pts[a][1]);
     ctx.lineTo(pts[b][0], pts[b][1]);
     ctx.stroke();
   }
   for (const sp of frame.slice || []) {
-    const p = project3(sp, state.yaw, state.pitch, state.dist, cx, cy, scale);
+    const p = proj3(sp, bay.yaw, bay.pitch, bay.dist, cx, cy, scale);
     ctx.fillStyle = "#f4be75";
     ctx.beginPath();
     ctx.arc(p[0], p[1], 4.2, 0, Math.PI * 2);
@@ -482,14 +175,15 @@ function drawTesseract(ctx, data, fi, state, w, h) {
   return `Frame ${fi + 1}/${data.frames.length} · C1 ${frame.c1?.toFixed?.(3) ?? "18.38"}`;
 }
 
-function drawRegge(ctx, data, fi, state, w, h) {
+function drawReggeExport(ctx, data, fi, bay, w, h) {
+  const { proj3, drawGridFloor } = window.SebastianSims;
   const frame = data.frames[fi];
   const cx = w * 0.5, cy = h * 0.52, scale = Math.min(w, h) * 1.25;
-  drawGridFloor(ctx, state.yaw, state.pitch, state.dist, cx, cy, scale, -1.15, 2.2);
-  const pts = frame.pts3.map((v) => project3(v, state.yaw, state.pitch, state.dist, cx, cy, scale));
+  drawGridFloor(ctx, bay.yaw, bay.pitch, bay.dist, cx, cy, scale, -1.15, 2.2, 0.14);
+  const pts = frame.pts3.map((v) => proj3(v, bay.yaw, bay.pitch, bay.dist, cx, cy, scale));
   for (const [u, v, fx] of data.edges) {
-    ctx.strokeStyle = fx ? "rgba(140, 154, 174, 0.42)" : "rgba(235, 166, 78, 0.95)";
-    ctx.lineWidth = fx ? 1.1 : 2.6;
+    ctx.strokeStyle = fx ? "rgba(148, 166, 190, 0.44)" : "rgba(242, 168, 72, 0.96)";
+    ctx.lineWidth = fx ? 1.15 : 2.8;
     ctx.beginPath();
     ctx.moveTo(pts[u][0], pts[u][1]);
     ctx.lineTo(pts[v][0], pts[v][1]);
@@ -497,7 +191,7 @@ function drawRegge(ctx, data, fi, state, w, h) {
   }
   const [hr, hg, hb] = frame.hinge_rgb || [217, 149, 67];
   const [h0, h1, h2] = data.hinge;
-  ctx.fillStyle = `rgba(${hr},${hg},${hb},0.35)`;
+  ctx.fillStyle = `rgba(${hr},${hg},${hb},0.36)`;
   ctx.beginPath();
   ctx.moveTo(pts[h0][0], pts[h0][1]);
   ctx.lineTo(pts[h1][0], pts[h1][1]);
@@ -507,52 +201,222 @@ function drawRegge(ctx, data, fi, state, w, h) {
   return `Frame ${fi + 1}/${data.frames.length} · deficit ${frame.deficit?.toFixed?.(4) ?? ""}`;
 }
 
+/* ---------- Render any bay into its current canvas (inline or expanded modal) ---------- */
 function renderBayCanvas(bay) {
-  if (!bay.data || !bay.canvas) return;
-  const rect = bay.canvas.getBoundingClientRect();
+  const canvas = bay.canvas;
+  if (!canvas || canvas.hidden) return;
+  const rect = canvas.getBoundingClientRect();
   const w = Math.max(320, Math.round(rect.width || 640));
-  const h = Math.max(180, Math.round(rect.height || 360));
+  const h = Math.max(200, Math.round(rect.height || 360));
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  if (bay.canvas.width !== Math.round(w * dpr) || bay.canvas.height !== Math.round(h * dpr)) {
-    bay.canvas.width = Math.round(w * dpr);
-    bay.canvas.height = Math.round(h * dpr);
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
   }
-  const ctx = bay.canvas.getContext("2d");
+  const ctx = canvas.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const bg = ctx.createRadialGradient(w * 0.5, h * 0.35, 10, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
-  bg.addColorStop(0, "#151a22");
-  bg.addColorStop(1, "#07090d");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, w, h);
 
-  const fi = Math.max(0, Math.min(bay.data.frames.length - 1, Math.floor(bay.frameIdx)));
   let status = "";
-  const slug = bay.demo.slug;
-  if (slug === "wrecking-ball") status = drawWreckingBall(ctx, bay.data, fi, bay, w, h);
-  else if (slug === "fabric-cut") status = drawFabricCut(ctx, bay.data, fi, bay, w, h);
-  else if (slug === "water-particles") status = drawWater(ctx, bay.data, fi, bay, w, h);
-  else if (slug === "two-body-orbit" || slug === "three-body") status = drawOrbits(ctx, bay.data, fi, bay, w, h);
-  else if (slug === "euler-arnold-4d") status = drawTesseract(ctx, bay.data, fi, bay, w, h);
-  else if (slug === "regge-curvature-star") status = drawRegge(ctx, bay.data, fi, bay, w, h);
+  if (bay.sim) {
+    status = bay.sim.render(ctx, w, h);
+  } else if (bay.data) {
+    const bg = ctx.createRadialGradient(w * 0.5, h * 0.34, 12, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+    bg.addColorStop(0, "#171d27");
+    bg.addColorStop(1, "#070a0f");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+    const fi = Math.max(0, Math.min(bay.data.frames.length - 1, Math.floor(bay.frameIdx)));
+    if (bay.demo.slug === "wrecking-ball") status = drawWreckingBallExport(ctx, bay.data, fi, bay, w, h);
+    else if (bay.demo.slug === "euler-arnold-4d") status = drawTesseractExport(ctx, bay.data, fi, bay, w, h);
+    else if (bay.demo.slug === "regge-curvature-star") status = drawReggeExport(ctx, bay.data, fi, bay, w, h);
+  }
   bay.readout.textContent = status;
+  if (activeModalBay === bay) {
+    document.getElementById("lab-modal-status").textContent = status;
+  }
 }
 
-/* ---------- Build a single integrated skeuomorphic hardware bay ---------- */
+/* ---------- Expand / collapse any bay into the giant playable lab modal ---------- */
+const modalEl = document.getElementById("lab-modal");
+const modalStage = document.getElementById("lab-modal-stage");
+const modalControls = document.getElementById("lab-modal-controls");
+const modalTitle = document.getElementById("lab-modal-title");
+
+function closeLabModal() {
+  if (!activeModalBay) return;
+  const bay = activeModalBay;
+  bay.screen.insertBefore(bay.canvas, bay.glare);
+  bay.controlsHome.appendChild(bay.transport);
+  bay.transport.hidden = bay.mode !== "live";
+  activeModalBay = null;
+  modalEl.hidden = true;
+  document.body.classList.remove("modal-open");
+  renderBayCanvas(bay);
+}
+
+async function openLabModal(bay) {
+  if (activeModalBay) closeLabModal();
+  if (bay.mode !== "live") {
+    await bay.setMode("live");
+  }
+  activeModalBay = bay;
+  modalTitle.textContent = `EXPANDED LAB · ${bay.demo.title.toUpperCase()}`;
+  modalStage.appendChild(bay.canvas);
+  bay.canvas.hidden = false;
+  modalControls.appendChild(bay.transport);
+  bay.transport.hidden = false;
+  modalEl.hidden = false;
+  document.body.classList.add("modal-open");
+  renderBayCanvas(bay);
+}
+
+document.getElementById("lab-modal-close")?.addEventListener("click", closeLabModal);
+document.getElementById("lab-modal-backdrop")?.addEventListener("click", closeLabModal);
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && activeModalBay) closeLabModal();
+});
+
+/* ---------- Build custom transport/tool bar per simulation type ---------- */
+function buildControls(bay) {
+  const slug = bay.demo.slug;
+  const bar = el("div", { class: "transport-deck", hidden: true });
+  const readout = el("span", { class: "transport-readout", text: "Ready" });
+  bay.readout = readout;
+
+  const playBtn = el("button", { type: "button", class: "transport-btn", text: "Pause" });
+  playBtn.addEventListener("click", () => {
+    bay.playing = !bay.playing;
+    playBtn.textContent = bay.playing ? "Pause" : "Play";
+  });
+  bay.playBtn = playBtn;
+
+  if (slug === "fabric-cut") {
+    const sim = bay.sim;
+    const toolBtns = [];
+    const makeTool = (id, label) => {
+      const b = el("button", { type: "button", class: "transport-btn", "aria-pressed": String(sim.tool === id), text: label });
+      b.addEventListener("click", () => {
+        sim.tool = id;
+        toolBtns.forEach(([tid, tb]) => tb.setAttribute("aria-pressed", String(tid === id)));
+        bay.canvas.style.cursor = id === "cut" ? "crosshair" : id === "grab" ? "grab" : "move";
+        bay.hint.textContent =
+          id === "cut" ? "Drag across springs & red joints to cut" :
+          id === "grab" ? "Drag any red joint node to pull cloth" : "Drag to orbit 3D view";
+      });
+      toolBtns.push([id, b]);
+      return b;
+    };
+    const sliceBtn = el("button", { type: "button", class: "transport-btn btn-cut", text: "Auto Tear" });
+    sliceBtn.addEventListener("click", () => { sim.sliceHorizontal(); renderBayCanvas(bay); });
+
+    const pinBtn = el("button", { type: "button", class: "transport-btn", text: "Pin: Top" });
+    pinBtn.addEventListener("click", () => {
+      const next = sim.pinMode === "top" ? "corners" : "top";
+      sim.setPinMode(next);
+      pinBtn.textContent = next === "top" ? "Pin: Top" : "Pin: 3-Pt";
+    });
+
+    const windSlider = el("input", { type: "range", class: "ctrl-slider", min: "0", max: "3", step: "0.1", value: String(sim.windStrength), "aria-label": "Wind strength" });
+    windSlider.addEventListener("input", () => { sim.windStrength = Number(windSlider.value); });
+
+    const resetBtn = el("button", { type: "button", class: "transport-btn", text: "Reset" });
+    resetBtn.addEventListener("click", () => { sim.reset(); renderBayCanvas(bay); });
+
+    bar.append(
+      el("div", { class: "tool-group" }, [makeTool("cut", "Cut"), makeTool("grab", "Grab"), makeTool("orbit", "Orbit")]),
+      sliceBtn, pinBtn, resetBtn,
+      el("label", { class: "ctrl-label" }, ["Wind", windSlider]),
+      playBtn, readout
+    );
+    bay.canvas.style.cursor = "crosshair";
+  } else if (slug === "two-body-orbit" || slug === "three-body") {
+    const sim = bay.sim;
+    const presetSel = el("select", { class: "transport-btn", "aria-label": "Orbit preset" }, [
+      el("option", { value: "two-body", text: "Binary" }),
+      el("option", { value: "figure-eight", text: "Figure-8" }),
+      el("option", { value: "chaotic-triple", text: "Chaos 3" }),
+      el("option", { value: "lagrange", text: "Lagrange" }),
+    ]);
+    presetSel.value = sim.preset;
+    presetSel.addEventListener("change", () => { sim.reset(presetSel.value); renderBayCanvas(bay); });
+
+    const speedSlider = el("input", { type: "range", class: "ctrl-slider", min: "0.25", max: "2.8", step: "0.05", value: String(sim.speed), "aria-label": "Orbit speed" });
+    speedSlider.addEventListener("input", () => { sim.speed = Number(speedSlider.value); });
+
+    const nudgeBtn = el("button", { type: "button", class: "transport-btn btn-cut", text: "Nudge" });
+    nudgeBtn.addEventListener("click", () => sim.nudge());
+
+    const trailBtn = el("button", { type: "button", class: "transport-btn", "aria-pressed": "true", text: "Trails" });
+    trailBtn.addEventListener("click", () => {
+      sim.showTrails = !sim.showTrails;
+      trailBtn.setAttribute("aria-pressed", String(sim.showTrails));
+    });
+
+    const resetBtn = el("button", { type: "button", class: "transport-btn", text: "Reset" });
+    resetBtn.addEventListener("click", () => { sim.reset(sim.preset); renderBayCanvas(bay); });
+
+    bar.append(playBtn, resetBtn, nudgeBtn, trailBtn, presetSel, el("label", { class: "ctrl-label" }, ["Spd", speedSlider]), readout);
+  } else if (slug === "water-particles") {
+    const sim = bay.sim;
+    const waveBtn = el("button", { type: "button", class: "transport-btn btn-cut", text: "Drop Wave" });
+    waveBtn.addEventListener("click", () => sim.splashWave());
+
+    const viscSlider = el("input", { type: "range", class: "ctrl-slider", min: "0", max: "1", step: "0.05", value: String(sim.viscosity), "aria-label": "Liquid viscosity" });
+    viscSlider.addEventListener("input", () => { sim.viscosity = Number(viscSlider.value); });
+
+    const resetBtn = el("button", { type: "button", class: "transport-btn", text: "Reset" });
+    resetBtn.addEventListener("click", () => { sim.reset(); renderBayCanvas(bay); });
+
+    bar.append(playBtn, waveBtn, resetBtn, el("label", { class: "ctrl-label" }, ["Visc", viscSlider]), readout);
+  } else {
+    const resetBtn = el("button", { type: "button", class: "transport-btn", text: "Reset" });
+    const scrubber = el("input", {
+      type: "range", class: "transport-scrubber", min: "0",
+      max: String(Math.max(1, (bay.demo.frames || 100) - 1)), value: "0",
+      "aria-label": `${bay.demo.title} frame scrubber`,
+    });
+    bay.scrubber = scrubber;
+    resetBtn.addEventListener("click", () => {
+      bay.frameIdx = bay.demo.slug === "wrecking-ball" ? 20 : 0;
+      bay.playing = true;
+      playBtn.textContent = "Pause";
+      renderBayCanvas(bay);
+    });
+    scrubber.addEventListener("input", () => {
+      bay.frameIdx = Number(scrubber.value);
+      bay.playing = false;
+      playBtn.textContent = "Play";
+      renderBayCanvas(bay);
+    });
+    bar.append(playBtn, resetBtn, scrubber, readout);
+  }
+  return bar;
+}
+
+/* ---------- Build integrated skeuomorphic hardware bay ---------- */
 function buildBay(demo, options = {}) {
+  const { ClothLiveSim, NBodyLiveSim, WaterLiveSim } = window.SebastianSims;
   const isWide = Boolean(options.wide);
+  // Planet simulations default to LIVE indefinite browser rendering!
+  const defaultLive = demo.slug === "two-body-orbit" || demo.slug === "three-body";
+
   const card = el("article", { class: `chassis bay-card${isWide ? " bay-wide" : ""}` });
   addScrews(card);
 
-  const led = el("span", { class: `led ${demo.category === "core" ? "led-sapphire" : "led-amber"} led-sm`, "aria-hidden": "true" });
-  const btnCycles = el("button", { type: "button", class: "rocker-btn", "aria-pressed": "true", text: "Cycles" });
-  const btnLive = el("button", { type: "button", class: "rocker-btn is-live", "aria-pressed": "false", text: "Live Sim" });
+  const led = el("span", { class: `led ${defaultLive || demo.category === "core" ? "led-sapphire" : "led-amber"} led-sm`, "aria-hidden": "true" });
+  const btnCycles = el("button", { type: "button", class: "rocker-btn", "aria-pressed": String(!defaultLive), text: "Cycles" });
+  const btnLive = el("button", { type: "button", class: "rocker-btn is-live", "aria-pressed": String(defaultLive), text: "Live Sim" });
+  const expandBtn = el("button", { type: "button", class: "expand-btn", "aria-label": `Expand ${demo.title} playable viewport`, text: "⤢ Expand" });
 
   const head = el("div", { class: "bezel-head" }, [
     el("div", { class: "bezel-title" }, [
       led,
-      el("span", { class: "mono", text: `BAY ${demo.index} · ${demo.category === "core" ? "4D CORE" : "PHYSICS"}` }),
+      el("span", { class: "mono", text: `BAY ${demo.index} · ${demo.category === "core" ? "4D CORE" : defaultLive ? "LIVE ∞" : "PHYSICS"}` }),
     ]),
-    el("div", { class: "rocker", role: "group", "aria-label": `${demo.title} viewport mode` }, [btnCycles, btnLive]),
+    el("div", { class: "bezel-actions" }, [
+      el("div", { class: "rocker", role: "group", "aria-label": `${demo.title} viewport mode` }, [btnCycles, btnLive]),
+      expandBtn,
+    ]),
   ]);
   card.appendChild(head);
 
@@ -562,11 +426,12 @@ function buildBay(demo, options = {}) {
     mediaEl = el("video", {
       src: `./${demo.video}`,
       poster: demo.image ? `./${demo.image}` : undefined,
-      autoplay: true,
+      autoplay: !defaultLive,
       muted: true,
       loop: true,
       playsinline: true,
       preload: "metadata",
+      hidden: defaultLive,
       "aria-label": `Blender Cycles animation of ${demo.title}`,
     });
   } else {
@@ -574,85 +439,57 @@ function buildBay(demo, options = {}) {
       src: demo.image ? `./${demo.image}` : "",
       alt: `Blender Cycles render of ${demo.title}`,
       loading: "lazy",
+      hidden: defaultLive,
     });
   }
   const canvas = el("canvas", {
-    class: demo.slug === "fabric-cut" ? "cut-cursor" : "",
-    hidden: true,
-    "aria-label": `Interactive simulation viewport for ${demo.title}`,
+    hidden: !defaultLive,
+    "aria-label": `Live interactive viewport for ${demo.title}`,
   });
   const glare = el("div", { class: "screen-glare", "aria-hidden": "true" });
   const hint = el("div", {
     class: "screen-caption mono",
-    hidden: true,
-    text: demo.slug === "fabric-cut" ? "Drag across fabric to slice · Live PBD" : "Drag to orbit · Live Engine JSON",
+    hidden: !defaultLive,
+    text:
+      demo.slug === "fabric-cut" ? "Drag across springs & red joints to cut" :
+      defaultLive ? "Indefinite 4th-order symplectic · Drag to orbit" :
+      demo.slug === "water-particles" ? "Live 3D liquid · Drag to orbit" : "Drag to orbit · Live Engine JSON",
   });
   screen.append(mediaEl, canvas, glare, hint);
 
-  // Transport deck (active in Live Sim mode)
-  const playBtn = el("button", { type: "button", class: "transport-btn", text: "Pause", "aria-label": "Play or pause simulation" });
-  const resetBtn = el("button", { type: "button", class: "transport-btn", text: "Reset", "aria-label": "Reset simulation" });
-  const cutBtn = demo.slug === "fabric-cut"
-    ? el("button", { type: "button", class: "transport-btn btn-cut", text: "Interactive Cut", "aria-pressed": "false" })
-    : null;
-  const scrubber = el("input", {
-    type: "range",
-    class: "transport-scrubber",
-    min: "0",
-    max: String(Math.max(1, (demo.frames || 100) - 1)),
-    value: "0",
-    "aria-label": `${demo.title} frame scrubber`,
-  });
-  const readout = el("span", { class: "transport-readout", text: `${demo.frames || 0} frames · Cycles ready` });
-
-  const transport = el("div", { class: "transport-deck", hidden: true }, [
-    playBtn,
-    resetBtn,
-    ...(cutBtn ? [cutBtn] : []),
-    scrubber,
-    readout,
-  ]);
-
-  const info = el("div", { class: "bay-info" }, [
-    el("div", {}, [
-      el("h3", { text: demo.title }),
-      el("p", { text: demo.summary }),
-    ]),
-    el("div", { class: "bay-stats-row" }, statBadgesFor(demo).map((txt) => el("span", { class: "stat-pill", text: txt }))),
-  ]);
-
-  if (isWide) {
-    const mediaCol = el("div", {}, [screen, transport]);
-    card.appendChild(el("div", { class: "bay-body-layout" }, [mediaCol, info]));
-  } else {
-    card.append(screen, transport, info);
-  }
+  let sim = null;
+  if (demo.slug === "fabric-cut") sim = new ClothLiveSim(13, 10);
+  else if (demo.slug === "two-body-orbit") sim = new NBodyLiveSim("two-body");
+  else if (demo.slug === "three-body") sim = new NBodyLiveSim("figure-eight");
+  else if (demo.slug === "water-particles") sim = new WaterLiveSim(135);
 
   const bay = {
-    demo,
-    card,
-    led,
-    mediaEl,
-    canvas,
-    hint,
-    transport,
-    playBtn,
-    scrubber,
-    readout,
-    cutBtn,
-    mode: "cycles",
+    demo, card, led, screen, mediaEl, canvas, glare, hint, sim,
+    mode: defaultLive ? "live" : "cycles",
     data: null,
     playing: true,
-    frameIdx: 0,
-    yaw: demo.slug === "wrecking-ball" ? -0.52 : demo.slug === "fabric-cut" ? -0.22 : -0.45,
-    pitch: demo.slug === "two-body-orbit" || demo.slug === "three-body" ? 0.56 : 0.24,
-    dist: demo.slug === "wrecking-ball" ? 8.8 : demo.slug === "water-particles" ? 5.6 : 6.2,
+    frameIdx: demo.slug === "wrecking-ball" ? 20 : 0,
+    yaw: demo.slug === "wrecking-ball" ? -0.52 : -0.45,
+    pitch: 0.24,
+    dist: demo.slug === "wrecking-ball" ? 8.8 : 6.2,
     dragging: false,
     lastX: 0,
     lastY: 0,
-    liveCloth: null,
   };
-  bayStates.set(demo.slug, bay);
+
+  const transport = buildControls(bay);
+  transport.hidden = !defaultLive;
+  bay.transport = transport;
+  const controlsHome = el("div", {}, [transport]);
+  bay.controlsHome = controlsHome;
+
+  const info = el("div", { class: "bay-info" }, [
+    el("div", {}, [el("h3", { text: demo.title }), el("p", { text: demo.summary })]),
+    el("div", { class: "bay-stats-row" }, statBadgesFor(demo).map((txt) => el("span", { class: "stat-pill", text: txt }))),
+  ]);
+
+  if (isWide) card.appendChild(el("div", { class: "bay-body-layout" }, [el("div", {}, [screen, controlsHome]), info]));
+  else card.append(screen, controlsHome, info);
 
   async function setMode(next) {
     bay.mode = next;
@@ -664,20 +501,17 @@ function buildBay(demo, options = {}) {
     mediaEl.hidden = isLive;
     canvas.hidden = !isLive;
     hint.hidden = !isLive;
-    transport.hidden = !isLive;
+    if (activeModalBay !== bay) transport.hidden = !isLive;
 
     if (isLive) {
       if (mediaEl.tagName === "VIDEO") mediaEl.pause();
-      if (!bay.data) {
-        readout.textContent = "Loading simulation…";
+      if (!bay.sim && !bay.data) {
+        bay.readout.textContent = "Loading engine data…";
         try {
           bay.data = await fetchDemoJson(demo);
-          scrubber.max = String(Math.max(1, bay.data.frames.length - 1));
-          if (demo.slug === "fabric-cut") bay.frameIdx = 0;
-          else if (demo.slug === "wrecking-ball") bay.frameIdx = 26;
-          else bay.frameIdx = 0;
+          if (bay.scrubber) bay.scrubber.max = String(Math.max(1, bay.data.frames.length - 1));
         } catch (err) {
-          readout.textContent = `Load failed (${err.message})`;
+          bay.readout.textContent = `Load failed (${err.message})`;
           return;
         }
       }
@@ -686,90 +520,73 @@ function buildBay(demo, options = {}) {
       mediaEl.play().catch(() => {});
     }
   }
+  bay.setMode = setMode;
 
   btnCycles.addEventListener("click", () => setMode("cycles"));
   btnLive.addEventListener("click", () => setMode("live"));
+  expandBtn.addEventListener("click", () => openLabModal(bay));
 
-  playBtn.addEventListener("click", () => {
-    bay.playing = !bay.playing;
-    playBtn.textContent = bay.playing ? "Pause" : "Play";
-  });
-
-  resetBtn.addEventListener("click", () => {
-    bay.frameIdx = 0;
-    bay.liveCloth = null;
-    if (cutBtn) cutBtn.setAttribute("aria-pressed", "false");
-    scrubber.value = "0";
-    bay.playing = true;
-    playBtn.textContent = "Pause";
-    renderBayCanvas(bay);
-  });
-
-  if (cutBtn) {
-    cutBtn.addEventListener("click", () => {
-      if (!bay.data) return;
-      if (!bay.liveCloth) {
-        bay.liveCloth = createInteractiveCloth(bay.data.frames[0]);
-        cutBtn.setAttribute("aria-pressed", "true");
-        hint.textContent = "Drag anywhere to tear fabric open · Reset for Rust playback";
-      } else {
-        bay.liveCloth = null;
-        cutBtn.setAttribute("aria-pressed", "false");
-        hint.textContent = "Drag across fabric to slice · Live PBD";
-      }
-      renderBayCanvas(bay);
-    });
-  }
-
-  scrubber.addEventListener("input", () => {
-    bay.liveCloth = null;
-    if (cutBtn) cutBtn.setAttribute("aria-pressed", "false");
-    bay.frameIdx = Number(scrubber.value);
-    bay.playing = false;
-    playBtn.textContent = "Play";
-    renderBayCanvas(bay);
-  });
-
+  // Pointer interaction (exact cut swipe / joint grab / 3D orbit)
   canvas.addEventListener("pointerdown", (e) => {
     bay.dragging = true;
-    bay.lastX = e.clientX;
-    bay.lastY = e.clientY;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    bay.lastX = x; bay.lastY = y;
     canvas.setPointerCapture(e.pointerId);
-    if (demo.slug === "fabric-cut" && bay.data) {
-      if (!bay.liveCloth) {
-        bay.liveCloth = createInteractiveCloth(bay.data.frames[0]);
-        if (cutBtn) cutBtn.setAttribute("aria-pressed", "true");
+    if (demo.slug === "fabric-cut" && bay.sim) {
+      if (bay.sim.tool === "cut") {
+        bay.sim.cutSegment(x, y, x, y, rect.width, rect.height);
+        renderBayCanvas(bay);
+      } else if (bay.sim.tool === "grab") {
+        bay.sim.grabStart(x, y, rect.width, rect.height);
       }
-      const rect = canvas.getBoundingClientRect();
-      cutClothAtScreen(bay.liveCloth, e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height, bay.yaw, bay.pitch, bay.dist, Math.min(rect.width, rect.height) * 1.15);
-      renderBayCanvas(bay);
     }
   });
 
   canvas.addEventListener("pointermove", (e) => {
     if (!bay.dragging) return;
-    if (demo.slug === "fabric-cut" && bay.liveCloth) {
-      const rect = canvas.getBoundingClientRect();
-      cutClothAtScreen(bay.liveCloth, e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height, bay.yaw, bay.pitch, bay.dist, Math.min(rect.width, rect.height) * 1.15, 22);
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    const dx = x - bay.lastX, dy = y - bay.lastY;
+    if (demo.slug === "fabric-cut" && bay.sim) {
+      if (bay.sim.tool === "cut") {
+        bay.sim.cutSegment(bay.lastX, bay.lastY, x, y, rect.width, rect.height);
+        renderBayCanvas(bay);
+      } else if (bay.sim.tool === "grab") {
+        bay.sim.grabMove(x, y, rect.width, rect.height);
+        renderBayCanvas(bay);
+      } else {
+        bay.sim.yaw += dx * 0.008;
+        bay.sim.pitch = Math.max(-0.55, Math.min(1.1, bay.sim.pitch + dy * 0.007));
+        renderBayCanvas(bay);
+      }
+    } else if (bay.sim) {
+      bay.sim.yaw += dx * 0.008;
+      bay.sim.pitch = Math.max(-0.85, Math.min(1.25, bay.sim.pitch + dy * 0.007));
       renderBayCanvas(bay);
-      return;
+    } else {
+      bay.yaw += dx * 0.008;
+      bay.pitch = Math.max(-0.55, Math.min(1.15, bay.pitch + dy * 0.007));
+      renderBayCanvas(bay);
     }
-    const dx = e.clientX - bay.lastX;
-    const dy = e.clientY - bay.lastY;
-    bay.lastX = e.clientX;
-    bay.lastY = e.clientY;
-    bay.yaw += dx * 0.008;
-    bay.pitch = Math.max(-0.55, Math.min(1.15, bay.pitch + dy * 0.007));
-    renderBayCanvas(bay);
+    bay.lastX = x; bay.lastY = y;
   });
 
   canvas.addEventListener("pointerup", () => {
     bay.dragging = false;
+    if (demo.slug === "fabric-cut" && bay.sim) bay.sim.grabEnd();
   });
 
-  // Pre-warm JSON on hover so Live Sim switches feel instant
-  btnLive.addEventListener("pointerenter", () => fetchDemoJson(demo), { once: true });
+  canvas.addEventListener("wheel", (e) => {
+    if (bay.mode !== "live") return;
+    e.preventDefault();
+    const target = bay.sim || bay;
+    target.dist = Math.max(3.2, Math.min(12.5, target.dist + e.deltaY * 0.004));
+    renderBayCanvas(bay);
+  }, { passive: false });
 
+  if (!sim) btnLive.addEventListener("pointerenter", () => fetchDemoJson(demo), { once: true });
+  bayStates.set(demo.slug, bay);
   return card;
 }
 
@@ -785,18 +602,16 @@ function setupHeroSwitcher(demos) {
 
   buttons.forEach((btn) => {
     btn.addEventListener("click", () => {
-      const slug = btn.dataset.heroSlug;
-      const d = bySlug.get(slug);
+      const d = bySlug.get(btn.dataset.heroSlug);
       if (!d) return;
       buttons.forEach((b) => {
         const active = b === btn;
         b.classList.toggle("active", active);
         b.setAttribute("aria-selected", String(active));
       });
-      label.textContent = `MON-${d.index} · CYCLES PATH TRACE`;
+      label.textContent = `MON-${d.index} · CYCLES FILM`;
       meta.textContent = statBadgesFor(d).slice(0, 2).join(" · ").toUpperCase();
       caption.textContent = d.title;
-
       if (d.video) {
         still.hidden = true;
         video.hidden = false;
@@ -808,26 +623,24 @@ function setupHeroSwitcher(demos) {
         video.hidden = true;
         still.hidden = false;
         still.src = d.image ? `./${d.image}` : "";
-        still.alt = `Blender Cycles render of ${d.title}`;
       }
     });
   });
 }
 
-/* ---------- Global animation loop for active Live Sim viewports ---------- */
+/* ---------- Global 60fps simulation loop ---------- */
 let lastTs = 0;
 function tick(ts) {
-  const dt = lastTs ? Math.min(0.04, (ts - lastTs) / 1000) : 0.016;
+  const dt = lastTs ? Math.min(0.032, (ts - lastTs) / 1000) : 0.016;
   lastTs = ts;
   for (const bay of bayStates.values()) {
-    if (bay.mode !== "live" || !bay.data) continue;
-    if (bay.liveCloth) {
-      stepInteractiveCloth(bay.liveCloth, Math.min(0.018, dt));
+    if (bay.mode !== "live") continue;
+    if (bay.sim) {
+      if (bay.playing) bay.sim.step(dt);
       renderBayCanvas(bay);
-    } else if (bay.playing) {
-      const fps = bay.demo.slug === "two-body-orbit" || bay.demo.slug === "three-body" ? 28 : 22;
-      bay.frameIdx = (bay.frameIdx + dt * fps) % bay.data.frames.length;
-      bay.scrubber.value = String(Math.floor(bay.frameIdx));
+    } else if (bay.data && bay.playing) {
+      bay.frameIdx = (bay.frameIdx + dt * 24) % bay.data.frames.length;
+      if (bay.scrubber) bay.scrubber.value = String(Math.floor(bay.frameIdx));
       renderBayCanvas(bay);
     }
   }
@@ -840,14 +653,9 @@ async function init() {
   try {
     const res = await fetch("./data/manifest.json", { cache: "no-store" });
     if (res.ok) manifest = await res.json();
-  } catch (_) {
-    /* keep fallback */
-  }
+  } catch (_) {}
 
   const demos = manifest.demos || [];
-  const classic = demos.filter((d) => d.category !== "core");
-  const core = demos.filter((d) => d.category === "core");
-
   document.getElementById("m-demos").textContent = String(demos.length || 7);
   if (manifest.telemetry?.schlaefli_residual) {
     document.getElementById("m-schlaefli").textContent = manifest.telemetry.schlaefli_residual;
@@ -862,10 +670,9 @@ async function init() {
   }
 
   const classicSlot = document.getElementById("classic-bays");
-  classic.forEach((demo, idx) => classicSlot.appendChild(buildBay(demo, { wide: idx === 0 })));
-
+  demos.filter((d) => d.category !== "core").forEach((demo, idx) => classicSlot.appendChild(buildBay(demo, { wide: idx === 0 })));
   const coreSlot = document.getElementById("core-bays");
-  core.forEach((demo) => coreSlot.appendChild(buildBay(demo, { wide: false })));
+  demos.filter((d) => d.category === "core").forEach((demo) => coreSlot.appendChild(buildBay(demo)));
 
   setupHeroSwitcher(demos);
 
@@ -885,12 +692,17 @@ async function init() {
 
   window.addEventListener("resize", () => {
     for (const bay of bayStates.values()) {
-      if (bay.mode === "live" && bay.data) renderBayCanvas(bay);
+      if (bay.mode === "live") renderBayCanvas(bay);
     }
   });
 
   if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     requestAnimationFrame(tick);
+  } else {
+    // Still render initial frames of default-live planetary viewports!
+    for (const bay of bayStates.values()) {
+      if (bay.mode === "live") renderBayCanvas(bay);
+    }
   }
 }
 

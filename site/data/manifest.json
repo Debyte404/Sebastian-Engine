@@ -1,7 +1,7 @@
 {
   "project": "Sebastian Engine",
   "repo": "https://github.com/Debyte404/Sebastian-Engine",
-  "updated_at": "2026-12-28 06:18 UTC",
+  "updated_at": "2026-12-29 09:05 UTC",
   "crates": [
     "sebastian-app",
     "sebastian-dynamics",
@@ -125,9 +125,9 @@
       "index": "04",
       "category": "classic",
       "title": "Two-body binary orbit",
-      "summary": "Unequal-mass gravitational partners integrated with symplectic splitting so orbital energy stays tightly bounded without artificial drift.",
+      "summary": "Unequal-mass gravitational partners running indefinitely via 4th-order symplectic splitting so orbital energy stays tightly bounded.",
       "image": "media/demo-two-body-orbit.png",
-      "video": null,
+      "video": "media/two-body-orbit.mp4",
       "data": "data/demos/two-body-orbit.json",
       "crates": [
         "sebastian-dynamics"
@@ -147,9 +147,9 @@
       "index": "05",
       "category": "classic",
       "title": "Three-body problem",
-      "summary": "A perturbed 3D Chenciner\u2013Montgomery figure-eight dance tracing chaotic yet energy-bounded gravitational braids.",
+      "summary": "An endless 3D Chenciner\u2013Montgomery figure-eight gravitational dance weaving live chaotic braids in the browser and Blender Cycles.",
       "image": "media/demo-three-body.png",
-      "video": null,
+      "video": "media/three-body.mp4",
       "data": "data/demos/three-body.json",
       "crates": [
         "sebastian-dynamics"
