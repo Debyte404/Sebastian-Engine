@@ -13,3 +13,7 @@ Thumbs.db
 # Generated copies of tutorial/ for GitHub Pages deploy & temp Blender frames
 /site/tutorial/
 /site/media/_frames_*/
+
+# Python bytecode
+__pycache__/
+*.pyc
