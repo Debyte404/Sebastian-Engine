@@ -29,8 +29,9 @@ jobs:
       - name: Run headless tests
         run: cargo test --workspace
 
-      - name: Export live demos and refresh site manifest
+      - name: Package Blender addon, export demos, and refresh manifest
         run: |
+          python3 scripts/package_addon.py
           cargo run -p sebastian-app -- --export-demos site/data/demos
           python3 scripts/update_site.py
 

@@ -31,6 +31,15 @@ fn main() {
         }
         return;
     }
+    if let Some(pos) = args.iter().position(|a| a == "--export-scene") {
+        let scene = args.get(pos + 1).map(String::as_str).unwrap_or("wrecking-ball");
+        let out = args.get(pos + 2).map(String::as_str).unwrap_or("scene.json");
+        if let Err(e) = export::export_single_scene(scene, std::path::Path::new(out)) {
+            eprintln!("Scene export failed: {e}");
+            std::process::exit(1);
+        }
+        return;
+    }
 
     #[cfg(feature = "gui")]
     if let Err(e) = gui::run_gui() {

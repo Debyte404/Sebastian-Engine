@@ -1,0 +1,19 @@
+[package]
+name = "sebastian-launcher"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "sebastian-launcher"
+path = "src/main.rs"
+
+[dependencies]
+sebastian-scalar = { path = "../sebastian-scalar" }
+sebastian-ga4 = { path = "../sebastian-ga4" }
+sebastian-regge = { path = "../sebastian-regge" }
+sebastian-dynamics = { path = "../sebastian-dynamics" }
+eframe = "0.38"
+
+[lints]
+workspace = true

@@ -3,209 +3,329 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Sebastian Engine — 4D Cayley-Klein &amp; Regge Physics in Rust</title>
-    <meta name="description" content="A headless Rust physics engine built on 4D Cayley-Klein geometric algebra, coordinate-free Regge simplex spacetime, Herglotz contact integrators, and swappable numeric backends.">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315171a' stroke='%2333363c'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='13' font-weight='600' fill='%23d49b54'%3ESE%3C/text%3E%3C/svg%3E">
+    <title>Sebastian Engine — Precision Physics Simulator &amp; 4D Core in Rust</title>
+    <meta name="description" content="A tactile, zero-dependency Rust physics engine featuring wrecking-ball destruction, cuttable fabric, SPH water particles, N-body orbits, a Windows .exe launcher, a Blender 4.0+ add-on, and a 4D Cayley-Klein &amp; Regge spacetime core.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23292d34'/%3E%3Cstop offset='1' stop-color='%23111317'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='7' fill='url(%23g)' stroke='%23d99543' stroke-opacity='0.7'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-size='13' font-weight='700' fill='%23efb464'%3ESE%3C/text%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./styles.css">
   </head>
   <body>
-    <header class="topbar">
-      <div class="topbar-inner">
-        <a class="brand" href="#top">
-          <span class="brand-mark" aria-hidden="true">SE</span>
-          <span>Sebastian Engine</span>
+    <header class="rack-header">
+      <div class="container rack-header-inner">
+        <a class="brand" href="#top" aria-label="Sebastian Engine Home">
+          <span class="brand-badge" aria-hidden="true">
+            <span class="led led-amber led-sm"></span>
+            SE
+          </span>
+          <span class="brand-name">Sebastian Engine</span>
         </a>
-        <nav class="nav" aria-label="Primary navigation">
-          <a href="#demos">Demos</a>
-          <a href="#inspector">Inspector</a>
-          <a href="#foundations">Foundations</a>
-          <a href="#updates">Updates</a>
-          <a class="nav-cta" href="https://github.com/Debyte404/Sebastian-Engine">GitHub</a>
+        <nav class="rack-nav" aria-label="Primary navigation">
+          <a href="#demos">Simulations</a>
+          <a href="#core">Beyond 3D</a>
+          <a href="#downloads">Downloads</a>
+          <a href="./tutorial/index.html">Tutorial</a>
+          <a class="btn-hardware btn-brass btn-sm" href="https://github.com/Debyte404/Sebastian-Engine/releases/latest/download/sebastian-launcher.exe">
+            Windows .exe
+          </a>
         </nav>
       </div>
     </header>
 
     <main id="top">
-      <section class="hero" aria-label="Introduction">
-        <img
-          class="hero-media"
-          src="./media/hero-euler-arnold.png"
-          alt="Blender Cycles render of a 4D Euler-Arnold tumbling tesseract exported from Sebastian Engine"
-          width="1600"
-          height="1000"
-        >
-        <div class="hero-scrim" aria-hidden="true"></div>
-        <div class="hero-inner">
-          <div class="hero-copy fade-in">
-            <h1>Physics without Euclidean assumptions</h1>
+      <!-- HERO CONSOLE -->
+      <section class="hero-stage" aria-label="Sebastian Engine showcase">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <div class="nameplate">
+              <span class="led led-emerald led-sm" aria-hidden="true"></span>
+              <span>RUST 1.95+ &middot; ZERO-DEP CORE &middot; BLENDER 4.0+</span>
+            </div>
+            <h1>Tactile physics built from first principles</h1>
             <p class="hero-lede">
-              A headless Rust engine built on 4D Cayley-Klein geometric algebra, coordinate-free Regge simplex spacetime, and contact variational integrators. Every frame on this page is exported from the engine and path-traced in Blender Cycles.
+              Smash brick walls, slice live cloth, splash SPH water around brass pillars, and track chaotic three-body orbits—all powered by a zero-dependency Rust engine with a native Windows launcher, a Blender Cycles add-on, and a 4D curved-space core.
             </p>
             <div class="hero-actions">
-              <a class="btn-primary" href="#demos">Explore demos</a>
-              <a class="btn-secondary" href="./tutorial/index.html">Read the tutorial</a>
+              <a class="btn-hardware btn-brass" href="https://github.com/Debyte404/Sebastian-Engine/releases/latest/download/sebastian-launcher.exe">
+                <svg class="btn-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 3v9m0 0l-4-4m4 4l4-4M4 15.5h12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Download Windows .exe
+              </a>
+              <a class="btn-hardware btn-metal" href="./downloads/sebastian-engine-blender-addon.zip" download>
+                Blender Add-on (.zip)
+              </a>
+              <a class="hero-link" href="#demos">Explore simulations &darr;</a>
+            </div>
+          </div>
+
+          <!-- HERO MONITOR UNIT -->
+          <div class="chassis hero-monitor" id="hero-monitor">
+            <span class="screw screw-tl" aria-hidden="true"></span>
+            <span class="screw screw-tr" aria-hidden="true"></span>
+            <span class="screw screw-bl" aria-hidden="true"></span>
+            <span class="screw screw-br" aria-hidden="true"></span>
+
+            <div class="bezel-head">
+              <div class="bezel-title">
+                <span class="led led-amber" id="hero-led" aria-hidden="true"></span>
+                <span class="mono" id="hero-unit-label">MON-01 &middot; CYCLES PATH TRACE</span>
+              </div>
+              <span class="bezel-tag mono" id="hero-unit-meta">33 BRICKS &middot; 36 KG</span>
+            </div>
+
+            <div class="optical-screen hero-screen">
+              <video
+                id="hero-video"
+                src="./media/wrecking-ball.mp4"
+                poster="./media/demo-wrecking-ball.png"
+                autoplay
+                muted
+                loop
+                playsinline
+                preload="metadata"
+              ></video>
+              <img
+                id="hero-still"
+                src="./media/demo-wrecking-ball.png"
+                alt="Blender Cycles render of a steel wrecking ball shattering a brick wall"
+                hidden
+              >
+              <div class="screen-glare" aria-hidden="true"></div>
+              <div class="screen-caption mono" id="hero-caption">Wrecking ball vs brick wall</div>
+            </div>
+
+            <div class="hero-selector-rail" role="tablist" aria-label="Switch hero simulation">
+              <button type="button" class="keycap active" data-hero-slug="wrecking-ball" role="tab" aria-selected="true">
+                <span class="key-idx">01</span>Wrecking
+              </button>
+              <button type="button" class="keycap" data-hero-slug="fabric-cut" role="tab" aria-selected="false">
+                <span class="key-idx">02</span>Fabric
+              </button>
+              <button type="button" class="keycap" data-hero-slug="water-particles" role="tab" aria-selected="false">
+                <span class="key-idx">03</span>Water
+              </button>
+              <button type="button" class="keycap" data-hero-slug="two-body-orbit" role="tab" aria-selected="false">
+                <span class="key-idx">04</span>2-Body
+              </button>
+              <button type="button" class="keycap" data-hero-slug="three-body" role="tab" aria-selected="false">
+                <span class="key-idx">05</span>3-Body
+              </button>
             </div>
           </div>
         </div>
-        <div class="hero-caption">01 · Blender Cycles · Real so(4) export</div>
       </section>
 
-      <section class="metrics-band" aria-label="Verified simulation invariants">
+      <!-- PRECISION TELEMETRY RAIL -->
+      <section class="meter-band" aria-label="Engine precision readouts">
         <div class="container">
-          <div class="metrics-grid" id="metrics-grid">
-            <div class="metric">
-              <div class="metric-label">Schläfli residual</div>
-              <div class="metric-value accent" id="m-schlaefli">8.327e-17</div>
-              <div class="metric-note">Dual&lt;f64&gt; exact derivative</div>
+          <div class="meter-strip">
+            <div class="meter-cell">
+              <div class="meter-label">Live Simulations</div>
+              <div class="meter-value" id="m-demos">7</div>
+              <div class="meter-sub">5 classic + 2 beyond-3D</div>
             </div>
-            <div class="metric">
-              <div class="metric-label">Holonomy vs deficit</div>
-              <div class="metric-value" id="m-holonomy">4.44e-16</div>
-              <div class="metric-note">tr(H) = 2 + 2 cos(ε)</div>
+            <div class="meter-cell">
+              <div class="meter-label">Casimir Drift (so(4))</div>
+              <div class="meter-value meter-amber" id="m-casimir">0.00</div>
+              <div class="meter-sub">C&#8321; &amp; C&#8322; preserved</div>
             </div>
-            <div class="metric">
-              <div class="metric-label">Casimir C₁ and C₂</div>
-              <div class="metric-value" id="m-casimir">5.220850</div>
-              <div class="metric-note">0.00 drift over 100 steps</div>
+            <div class="meter-cell">
+              <div class="meter-label">Schl&auml;fli Residual</div>
+              <div class="meter-value meter-sapphire" id="m-schlaefli">8.327e-17</div>
+              <div class="meter-sub">Exact Dual&lt;f64&gt; AD</div>
             </div>
-            <div class="metric">
-              <div class="metric-label">Core dependencies</div>
-              <div class="metric-value" id="m-deps">0</div>
-              <div class="metric-note">unsafe_code = "forbid"</div>
+            <div class="meter-cell">
+              <div class="meter-label">Core Dependencies</div>
+              <div class="meter-value" id="m-deps">0</div>
+              <div class="meter-sub">unsafe_code = &quot;forbid&quot;</div>
             </div>
           </div>
         </div>
       </section>
 
+      <!-- SECTION 01: INTEGRATED CLASSIC PHYSICS BAYS -->
       <section class="section" id="demos">
         <div class="container">
           <div class="section-head">
-            <h2><span class="index-num">01</span>Rendered scene demos</h2>
-            <p>Each simulation runs in Rust, writes frame data to JSON, and renders in headless Blender Cycles. New demos added to the repository register automatically.</p>
+            <div class="section-kicker mono"><span class="led led-amber led-sm"></span>SECTION 01 &middot; INTERACTIVE RACK</div>
+            <h2>Classic physics, seamlessly mounted</h2>
+            <p>Every viewport pairs a Blender Cycles path-traced render with an interactive live simulator running the exact exported engine data. Flip any bezel switch between <strong>Cycles</strong> and <strong>Live Sim</strong>—and drag directly across the live cloth bay to slice it open.</p>
           </div>
-          <div id="demo-featured-slot"></div>
-          <div class="demo-grid" id="demo-grid-slot"></div>
+          <div class="bays-grid" id="classic-bays"></div>
         </div>
       </section>
 
-      <section class="section" id="inspector">
+      <!-- SECTION 02: BEYOND 3D (4D GA & REGGE CORE) -->
+      <section class="section section-alt" id="core">
         <div class="container">
           <div class="section-head">
-            <h2><span class="index-num">02</span>Interactive frame inspector</h2>
-            <p>Scrub the exact exported simulation files directly in your browser. Drag across the viewport to orbit the 3D projection.</p>
+            <div class="section-kicker mono"><span class="led led-sapphire led-sm"></span>SECTION 02 &middot; UNDER THE HOOD</div>
+            <h2>Beyond Euclidean space</h2>
+            <p>Alongside everyday rigid bodies, cloth, orbits, and fluids, Sebastian Engine builds its core on 4D Cayley-Klein geometric algebra and coordinate-free Regge calculus—no flat-space assumptions, no Euler gimbal lock, no silent float drift.</p>
           </div>
-          <div class="inspector-shell">
-            <div class="inspector-canvas-wrap">
-              <canvas id="inspector-canvas" width="900" height="440" aria-label="Interactive 3D projection of exported Sebastian Engine simulation data"></canvas>
-              <div class="inspector-hint">Drag to orbit · Driven directly by site/data/demos/*.json</div>
+
+          <div class="core-bays-grid" id="core-bays"></div>
+
+          <div class="chassis spec-plate">
+            <span class="screw screw-tl" aria-hidden="true"></span>
+            <span class="screw screw-tr" aria-hidden="true"></span>
+            <span class="screw screw-bl" aria-hidden="true"></span>
+            <span class="screw screw-br" aria-hidden="true"></span>
+            <div class="bezel-head">
+              <div class="bezel-title">
+                <span class="led led-emerald led-sm"></span>
+                <span class="mono">SPECIFICATION PLATE &middot; CORE ARCHITECTURE</span>
+              </div>
+              <span class="bezel-tag mono">5 RUST CRATES</span>
             </div>
-            <aside class="inspector-panel" aria-label="Inspector controls">
-              <div>
-                <div class="inspector-tabs" id="inspector-tabs"></div>
-                <div class="scrubber-block" id="scrubber-block">
-                  <div class="scrubber-head">
-                    <span id="frame-label" class="mono">Frame 0</span>
-                    <button type="button" class="play-btn" id="play-toggle">Pause</button>
-                  </div>
-                  <input id="frame-scrubber" type="range" min="0" max="119" value="0" aria-label="Simulation frame">
+            <div class="table-wrap">
+              <table class="spec-table">
+                <thead>
+                  <tr>
+                    <th>Conventional Engines</th>
+                    <th>Sebastian Engine</th>
+                    <th>Crate</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Flat 3D space with split vectors &amp; matrices</td>
+                    <td>5-generator 4D Cayley-Klein GA switching hyperbolic, Euclidean &amp; spherical space with one scalar &sigma;</td>
+                    <td><span class="chip mono">sebastian-ga4</span></td>
+                  </tr>
+                  <tr>
+                    <td>3-vector spin &amp; Euler-angle gimbal risk</td>
+                    <td>10-DOF Motor4 double rotations &amp; Casimir-preserving Euler-Arnold rotor conjugation</td>
+                    <td><span class="chip mono">sebastian-ga4</span></td>
+                  </tr>
+                  <tr>
+                    <td>Coordinate meshes that overlap before collision</td>
+                    <td>Coordinate-free 4-simplices stored solely as squared edge lengths with SO(4) loop holonomy</td>
+                    <td><span class="chip mono">sebastian-regge</span></td>
+                  </tr>
+                  <tr>
+                    <td>Euler / XPBD stepping with ad-hoc damping</td>
+                    <td>Herglotz contact variational splitting with Dual-AD forces &amp; classic scene solvers</td>
+                    <td><span class="chip mono">sebastian-dynamics</span></td>
+                  </tr>
+                  <tr>
+                    <td>Unchecked f32 / f64 rounding drift</td>
+                    <td>Generic Scalar trait swapping f64, Interval, Dual, HyperDual, FixedI64 &amp; exact Rational</td>
+                    <td><span class="chip mono">sebastian-scalar</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 03: DOWNLOADS & BLENDER ADD-ON -->
+      <section class="section" id="downloads">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker mono"><span class="led led-emerald led-sm"></span>SECTION 03 &middot; DESKTOP &amp; BLENDER</div>
+            <h2>Run locally in seconds</h2>
+            <p>Download the standalone Windows launcher executable for all seven live demos, install the Blender 4.0+ add-on to generate Cycles scenes directly, or build from source on any desktop OS.</p>
+          </div>
+
+          <div class="downloads-grid">
+            <!-- Module 1: Windows .exe -->
+            <article class="chassis dl-module dl-featured">
+              <span class="screw screw-tl" aria-hidden="true"></span>
+              <span class="screw screw-tr" aria-hidden="true"></span>
+              <span class="screw screw-bl" aria-hidden="true"></span>
+              <span class="screw screw-br" aria-hidden="true"></span>
+              <div class="bezel-head">
+                <div class="bezel-title">
+                  <span class="led led-amber led-sm"></span>
+                  <span class="mono">WIN64 &middot; STANDALONE</span>
                 </div>
-                <div class="readout-list" id="inspector-readouts"></div>
+                <span class="bezel-tag mono">MSVC</span>
               </div>
-              <div style="margin-top:20px; font-size:12px; color:var(--ink-muted);" id="inspector-source"></div>
-            </aside>
-          </div>
-        </div>
-      </section>
-
-      <section class="section" id="foundations">
-        <div class="container">
-          <div class="section-head">
-            <h2><span class="index-num">03</span>What Sebastian Engine replaces</h2>
-            <p>Newton, MuJoCo, Houdini, and Blender share the same mathematical floor. This engine tests the opposite choice at every layer.</p>
-          </div>
-          <div class="table-wrap">
-            <table class="arch-table">
-              <thead>
-                <tr>
-                  <th>Conventional engine assumption</th>
-                  <th>Sebastian Engine approach</th>
-                  <th>Crate</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Flat 3D Euclidean space with split position, quaternion, and 4×4 matrix</td>
-                  <td>5-generator 4D Cayley-Klein geometric algebra where one parameter σ = e₀² switches hyperbolic, Euclidean, and spherical space</td>
-                  <td>sebastian-ga4</td>
-                </tr>
-                <tr>
-                  <td>3-vector angular velocity and Euler-angle gimbal risk</td>
-                  <td>10-DOF Motor4 double rotations, 6-plane Inertia4, and Casimir-preserving Euler-Arnold rotor conjugation</td>
-                  <td>sebastian-ga4</td>
-                </tr>
-                <tr>
-                  <td>Coordinate-based polygon meshes that overlap before resolving</td>
-                  <td>Coordinate-free 4-simplices stored only as squared edge lengths with Cayley-Menger volumes, edge relaxation, and SO(4) loop holonomy</td>
-                  <td>sebastian-regge</td>
-                </tr>
-                <tr>
-                  <td>Euler or XPBD stepping with ad-hoc damping (v *= 0.99)</td>
-                  <td>Symmetric contact Hamiltonian splitting on odd-dimensional (q, p, s) space with exact Dual automatic-differentiation forces</td>
-                  <td>sebastian-dynamics</td>
-                </tr>
-                <tr>
-                  <td>Silent f32 / f64 arithmetic with unflagged rounding drift</td>
-                  <td>Generic Scalar trait swapping f64, outward-rounded Interval, Dual, HyperDual, Q32.32 FixedI64, and exact Rational determinants</td>
-                  <td>sebastian-scalar</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <section class="section" id="updates">
-        <div class="container">
-          <div class="section-head">
-            <h2><span class="index-num">04</span>Live repository sync</h2>
-            <p>Every push to main runs cargo test, re-exports simulation data, regenerates site/data/manifest.json, and redeploys via GitHub Pages.</p>
-          </div>
-          <div class="updates-grid">
-            <div class="panel">
-              <div class="panel-title">
-                <span>Recent commits</span>
-                <span class="sync-meta" id="sync-status">Synced from manifest.json</span>
+              <h3>Windows Launcher (.exe)</h3>
+              <p>Native dark-hardware desktop app hosting all 7 real-time simulations with interactive blade cutting, viscosity sliders, orbit drag, and live telemetry. No Rust install required.</p>
+              <div class="dl-actions">
+                <a class="btn-hardware btn-brass btn-block" href="https://github.com/Debyte404/Sebastian-Engine/releases/latest/download/sebastian-launcher.exe">
+                  <svg class="btn-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 3v9m0 0l-4-4m4 4l4-4M4 15.5h12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  sebastian-launcher.exe
+                </a>
+                <a class="btn-hardware btn-metal btn-block btn-sm" href="https://github.com/Debyte404/Sebastian-Engine/releases/latest/download/sebastian-app.exe">
+                  sebastian-app.exe (CLI exporter)
+                </a>
               </div>
-              <div class="commit-list" id="commit-list"></div>
-              <div class="crate-list" id="crate-list"></div>
-            </div>
-            <div class="panel">
-              <div class="panel-title">
-                <span>Run locally or add a demo</span>
-              </div>
-              <p style="margin:0; font-size:14px; color:var(--ink-secondary);">Works natively on Windows (MSVC), Linux, and macOS with Rust 1.95 or newer.</p>
-              <pre class="code-block"><code>cargo test --workspace
-cargo run -p sebastian-app --features gui
+              <p class="dl-note mono">Windows 10 / 11 (x64) &middot; Portable executable</p>
+            </article>
 
-# Export demos, render Cycles, refresh manifest
-python3 scripts/update_site.py \
-  --export --render-mode all</code></pre>
-            </div>
+            <!-- Module 2: Blender Add-on -->
+            <article class="chassis dl-module">
+              <span class="screw screw-tl" aria-hidden="true"></span>
+              <span class="screw screw-tr" aria-hidden="true"></span>
+              <span class="screw screw-bl" aria-hidden="true"></span>
+              <span class="screw screw-br" aria-hidden="true"></span>
+              <div class="bezel-head">
+                <div class="bezel-title">
+                  <span class="led led-sapphire led-sm"></span>
+                  <span class="mono">BLENDER 4.0+ &middot; ADD-ON</span>
+                </div>
+                <span class="bezel-tag mono" id="addon-size">v0.2.0</span>
+              </div>
+              <h3>Blender Cycles Add-on</h3>
+              <p>Simulate any demo through the Rust engine CLI and auto-build keyframed bricks, torn cloth frames, water spheres, glowing orbital trails, and AgX studio lighting inside Blender.</p>
+              <ol class="step-list">
+                <li><strong>Edit &rarr; Preferences &rarr; Add-ons &rarr; Install&hellip;</strong> and select the zip.</li>
+                <li>Enable <strong>Sebastian Engine</strong> and press <strong>N &rarr; Sebastian</strong> in the 3D Viewport.</li>
+                <li>Pick a scene and click <strong>Simulate &amp; Import</strong> (or load any exported JSON).</li>
+              </ol>
+              <div class="dl-actions">
+                <a class="btn-hardware btn-metal btn-block" href="./downloads/sebastian-engine-blender-addon.zip" download>
+                  Download Add-on (.zip)
+                </a>
+              </div>
+            </article>
+
+            <!-- Module 3: Build from Source -->
+            <article class="chassis dl-module">
+              <span class="screw screw-tl" aria-hidden="true"></span>
+              <span class="screw screw-tr" aria-hidden="true"></span>
+              <span class="screw screw-bl" aria-hidden="true"></span>
+              <span class="screw screw-br" aria-hidden="true"></span>
+              <div class="bezel-head">
+                <div class="bezel-title">
+                  <span class="led led-emerald led-sm"></span>
+                  <span class="mono">WIN / LINUX / MACOS</span>
+                </div>
+                <button type="button" class="copy-btn mono" id="copy-cmd-btn">Copy</button>
+              </div>
+              <h3>Build from Source</h3>
+              <p>Requires Rust 1.95+ (on Windows, install VS Build Tools with C++ support). Works natively on DX12, Vulkan, and Metal.</p>
+              <div class="terminal-screen">
+                <pre id="source-cmds"><code>git clone https://github.com/Debyte404/Sebastian-Engine
+cd Sebastian-Engine
+cargo run --release -p sebastian-launcher
+
+# Export any single scene for Blender
+cargo run --release -p sebastian-app -- \
+  --export-scene wrecking-ball out.json</code></pre>
+              </div>
+            </article>
           </div>
         </div>
       </section>
     </main>
 
-    <footer class="footer">
-      <div class="container footer-inner">
-        <div>Sebastian Engine · MIT License · Copyright 2026 Ankit Chetri</div>
+    <footer class="rack-footer">
+      <div class="container rack-footer-inner">
+        <div class="footer-brand">
+          <span class="led led-amber led-sm" aria-hidden="true"></span>
+          <span>Sebastian Engine &middot; MIT License &middot; Ankit Chetri</span>
+        </div>
         <div class="footer-links">
+          <a href="#demos">Simulations</a>
+          <a href="#downloads">Windows .exe</a>
+          <a href="./downloads/sebastian-engine-blender-addon.zip" download>Blender Add-on</a>
           <a href="./tutorial/index.html">Tutorial</a>
-          <a href="./data/manifest.json">manifest.json</a>
-          <a href="https://github.com/Debyte404/Sebastian-Engine">Repository</a>
+          <a href="https://github.com/Debyte404/Sebastian-Engine">GitHub</a>
         </div>
       </div>
     </footer>

@@ -9,6 +9,8 @@
 //! Cayley–Klein Lie group via [`sebastian_ga4::Motor4`] (supporting double/isoclinic
 //! rotations in 6 planes and live curvature `σ = e0²`).
 
+pub mod scenes;
+
 use sebastian_ga4::{
     Bivector4, E12, E34, Inertia4, Metric4, Motor4, casimir_norm_sq, casimir_pfaffian,
     euler_arnold_step, world_angular_momentum,

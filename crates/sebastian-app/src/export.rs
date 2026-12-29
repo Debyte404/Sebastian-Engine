@@ -1,13 +1,17 @@
 //! Exports real physics scene demos computed by Sebastian Engine to JSON for
-//! Blender Cycles high-quality rendering and the promotional website.
+//! Blender Cycles high-quality rendering, the Blender addon, and the promotional website.
 //!
 //! Run with: `cargo run -p sebastian-app -- --export-demos site/data/demos`
+//! Single scene: `cargo run -p sebastian-app -- --export-scene wrecking-ball out.json`
 
 use std::fs;
 use std::path::Path;
 
+use sebastian_dynamics::scenes::{ClothMesh, OrbitSystem, WaterSim, WreckingBallSim};
 use sebastian_dynamics::{Body4D, GravityMode, Universe4D, step_contact_body};
-use sebastian_ga4::{E12, E34, Inertia4, Metric4, Motor4, casimir_norm_sq, casimir_pfaffian, euler_arnold_step};
+use sebastian_ga4::{
+    E12, E34, Inertia4, Metric4, Motor4, casimir_norm_sq, casimir_pfaffian, euler_arnold_step,
+};
 use sebastian_regge::{ReggeComplex, RelaxParams, Simplex4};
 use sebastian_scalar::{Dual, Interval};
 
@@ -18,7 +22,7 @@ use crate::projection::{
 
 fn fmt_f(x: f64) -> String {
     if x.is_finite() {
-        format!("{x:.6}")
+        format!("{x:.4}")
     } else {
         "0.0".to_string()
     }
@@ -45,20 +49,258 @@ fn write_json(path: &Path, body: &str) -> std::io::Result<()> {
     fs::write(path, body)
 }
 
-/// Exports all built-in scene demos and a live telemetry summary into `out_dir`.
+/// Exports a single named scene demo (used by the Blender addon CLI bridge).
+pub fn export_single_scene(scene: &str, out_path: &Path) -> std::io::Result<()> {
+    match scene {
+        "wrecking-ball" => export_wrecking_ball_demo(out_path),
+        "fabric-cut" => export_fabric_cut_demo(out_path),
+        "two-body-orbit" => export_two_body_demo(out_path),
+        "three-body" => export_three_body_demo(out_path),
+        "water-particles" => export_water_particles_demo(out_path),
+        "euler-arnold-4d" => export_euler_arnold_demo(out_path),
+        "regge-curvature-star" => export_regge_star_demo(out_path),
+        other => Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            format!("Unknown scene '{other}'"),
+        )),
+    }
+}
+
+/// Exports all 5 classic physics demos + 2 exotic 4D/Regge demos + telemetry summary.
 pub fn export_all_demos(out_dir: &Path) -> std::io::Result<()> {
     fs::create_dir_all(out_dir)?;
+    export_wrecking_ball_demo(&out_dir.join("wrecking-ball.json"))?;
+    export_fabric_cut_demo(&out_dir.join("fabric-cut.json"))?;
+    export_two_body_demo(&out_dir.join("two-body-orbit.json"))?;
+    export_three_body_demo(&out_dir.join("three-body.json"))?;
+    export_water_particles_demo(&out_dir.join("water-particles.json"))?;
     export_euler_arnold_demo(&out_dir.join("euler-arnold-4d.json"))?;
     export_regge_star_demo(&out_dir.join("regge-curvature-star.json"))?;
-    export_curvature_lattice_demo(&out_dir.join("curvature-dial-ga4.json"))?;
-    export_contact_orbits_demo(&out_dir.join("contact-ehrenfest-orbits.json"))?;
     export_telemetry(&out_dir.join("telemetry.json"))?;
-    println!("Exported 4 real engine demos + telemetry to {}", out_dir.display());
+    println!(
+        "Exported 7 real engine demos + telemetry to {}",
+        out_dir.display()
+    );
     Ok(())
 }
 
-/// Demo 1: Asymmetric 4D rigid body (tesseract) tumbling via exact Casimir-preserving
-/// Euler–Arnold equations on `so(4)`, with `w`-hyperplane slice points.
+/// Classic Demo 1: Heavy steel wrecking ball demolishing a staggered masonry brick wall.
+fn export_wrecking_ball_demo(path: &Path) -> std::io::Result<()> {
+    let mut sim = WreckingBallSim::new_default();
+    let num_frames = 110;
+    let dt = 1.0 / 36.0;
+    let mut frames_json = Vec::with_capacity(num_frames);
+
+    for f in 0..num_frames {
+        let bricks_json: Vec<String> = sim
+            .bricks
+            .iter()
+            .map(|b| format!("{{\"p\":{},\"q\":{}}}", fmt_vec3(b.pos), fmt_vec4(b.quat)))
+            .collect();
+        frames_json.push(format!(
+            "{{\"frame\":{},\"t\":{},\"ball\":{},\"displaced\":{},\"bricks\":[{}]}}",
+            f,
+            fmt_f(sim.time),
+            fmt_vec3(sim.ball_pos),
+            sim.bricks_displaced(),
+            bricks_json.join(",")
+        ));
+        sim.step(dt);
+    }
+
+    let brick_meta: Vec<String> = sim
+        .bricks
+        .iter()
+        .map(|b| format!("{{\"h\":{},\"c\":{}}}", fmt_vec3(b.half), b.color_idx))
+        .collect();
+
+    let json = format!(
+        "{{\n  \"slug\": \"wrecking-ball\",\n  \"category\": \"classic\",\n  \"title\": \"Wrecking ball vs brick wall\",\n  \"subtitle\": \"Heavy pendulum steel ball shattering a 33-brick staggered masonry wall with rigid impulses and spin\",\n  \"crates\": [\"sebastian-dynamics\"],\n  \"stats\": {{\n    \"bricks\": {},\n    \"bricks_displaced\": {},\n    \"ball_mass_kg\": {},\n    \"frames\": {}\n  }},\n  \"pivot\": {},\n  \"ball_radius\": {},\n  \"brick_meta\": [{}],\n  \"frames\": [\n    {}\n  ]\n}}\n",
+        sim.bricks.len(),
+        sim.bricks_displaced(),
+        fmt_f(sim.ball_mass),
+        num_frames,
+        fmt_vec3(sim.pivot),
+        fmt_f(sim.ball_radius),
+        brick_meta.join(","),
+        frames_json.join(",\n    ")
+    );
+    write_json(path, &json)
+}
+
+/// Classic Demo 2: Pinned woven cloth sheet sliced open across the middle by a razor pass.
+fn export_fabric_cut_demo(path: &Path) -> std::io::Result<()> {
+    let cols = 16;
+    let rows = 12;
+    let mut cloth = ClothMesh::new_default(cols, rows);
+    // Pre-settle gently so frame 0 already hangs under gravity.
+    for _ in 0..18 {
+        cloth.step(1.0 / 60.0);
+    }
+
+    let num_frames = 100;
+    let dt = 1.0 / 48.0;
+    let mut frames_json = Vec::with_capacity(num_frames);
+
+    for f in 0..num_frames {
+        // Sweep a live cutting blade across the center between frames 16 and 52.
+        let mut blade_active = false;
+        let mut blade_pos = [-2.0, 1.5, 0.08];
+        if (16..=52).contains(&f) {
+            blade_active = true;
+            let u = (f - 16) as f64 / 36.0;
+            let bx = -1.75 + u * 3.5;
+            let by = 1.58 - 0.16 * (u * core::f64::consts::PI).sin();
+            blade_pos = [bx, by, 0.08];
+            cloth.cut_at_xy(bx, by, 0.24);
+        }
+        cloth.blade_active = blade_active;
+        cloth.blade_pos = blade_pos;
+
+        let verts: Vec<String> = cloth.pos.iter().map(|&p| fmt_vec3(p)).collect();
+        let tris: Vec<String> = cloth
+            .intact_triangles()
+            .into_iter()
+            .map(|t| format!("[{},{},{}]", t[0], t[1], t[2]))
+            .collect();
+
+        frames_json.push(format!(
+            "{{\"frame\":{},\"t\":{},\"alive_springs\":{},\"cuts\":{},\"blade_active\":{},\"blade\":{},\"verts\":[{}],\"tris\":[{}]}}",
+            f,
+            fmt_f(cloth.time),
+            cloth.alive_springs(),
+            cloth.cuts_made,
+            if blade_active { "true" } else { "false" },
+            fmt_vec3(blade_pos),
+            verts.join(","),
+            tris.join(",")
+        ));
+
+        for _ in 0..2 {
+            cloth.step(dt);
+        }
+    }
+
+    let json = format!(
+        "{{\n  \"slug\": \"fabric-cut\",\n  \"category\": \"classic\",\n  \"title\": \"Fabric simulation with live cuts\",\n  \"subtitle\": \"Mass-spring woven cloth tearing apart as a moving blade severs structural and shear links\",\n  \"crates\": [\"sebastian-dynamics\"],\n  \"stats\": {{\n    \"vertices\": {},\n    \"total_springs\": {},\n    \"severed_links\": {},\n    \"frames\": {}\n  }},\n  \"cols\": {},\n  \"rows\": {},\n  \"frames\": [\n    {}\n  ]\n}}\n",
+        cloth.pos.len(),
+        cloth.springs.len(),
+        cloth.cuts_made,
+        num_frames,
+        cols,
+        rows,
+        frames_json.join(",\n    ")
+    );
+    write_json(path, &json)
+}
+
+/// Classic Demo 3: 2-body unequal-mass mutual orbit (binary star + planet).
+fn export_two_body_demo(path: &Path) -> std::io::Result<()> {
+    let mut sys = OrbitSystem::two_body_default();
+    let e0 = sys.total_energy();
+    let num_frames = 140;
+    let dt = 0.045;
+    let mut frames_json = Vec::with_capacity(num_frames);
+
+    for f in 0..num_frames {
+        let bs: Vec<String> = sys.bodies.iter().map(|b| fmt_vec3(b.pos)).collect();
+        frames_json.push(format!(
+            "{{\"frame\":{},\"t\":{},\"energy\":{},\"bodies\":[{}]}}",
+            f,
+            fmt_f(sys.time),
+            fmt_f(sys.total_energy()),
+            bs.join(",")
+        ));
+        sys.step(dt);
+    }
+
+    let radii: Vec<String> = sys.bodies.iter().map(|b| fmt_f(b.radius)).collect();
+    let masses: Vec<String> = sys.bodies.iter().map(|b| fmt_f(b.mass)).collect();
+    let e_drift = (sys.total_energy() - e0).abs();
+
+    let json = format!(
+        "{{\n  \"slug\": \"two-body-orbit\",\n  \"category\": \"classic\",\n  \"title\": \"Two bodies orbiting\",\n  \"subtitle\": \"Mutual gravitational binary system integrated with symplectic splitting for bounded long-term orbits\",\n  \"crates\": [\"sebastian-dynamics\", \"sebastian-scalar\"],\n  \"stats\": {{\n    \"bodies\": 2,\n    \"energy_0\": {},\n    \"energy_drift\": \"{:.2e}\",\n    \"frames\": {}\n  }},\n  \"radii\": [{}],\n  \"masses\": [{}],\n  \"frames\": [\n    {}\n  ]\n}}\n",
+        fmt_f(e0),
+        e_drift,
+        num_frames,
+        radii.join(","),
+        masses.join(","),
+        frames_json.join(",\n    ")
+    );
+    write_json(path, &json)
+}
+
+/// Classic Demo 4: Chaotic 3-body gravitational choreography.
+fn export_three_body_demo(path: &Path) -> std::io::Result<()> {
+    let mut sys = OrbitSystem::three_body_default();
+    let e0 = sys.total_energy();
+    let num_frames = 180;
+    let dt = 0.055;
+    let mut frames_json = Vec::with_capacity(num_frames);
+
+    for f in 0..num_frames {
+        let bs: Vec<String> = sys.bodies.iter().map(|b| fmt_vec3(b.pos)).collect();
+        frames_json.push(format!(
+            "{{\"frame\":{},\"t\":{},\"energy\":{},\"bodies\":[{}]}}",
+            f,
+            fmt_f(sys.time),
+            fmt_f(sys.total_energy()),
+            bs.join(",")
+        ));
+        sys.step(dt);
+    }
+
+    let radii: Vec<String> = sys.bodies.iter().map(|b| fmt_f(b.radius)).collect();
+    let masses: Vec<String> = sys.bodies.iter().map(|b| fmt_f(b.mass)).collect();
+    let e_drift = (sys.total_energy() - e0).abs();
+
+    let json = format!(
+        "{{\n  \"slug\": \"three-body\",\n  \"category\": \"classic\",\n  \"title\": \"Three-body problem\",\n  \"subtitle\": \"Perturbed Chenciner-Montgomery figure-eight choreography evolving into braided gravitational chaos\",\n  \"crates\": [\"sebastian-dynamics\", \"sebastian-scalar\"],\n  \"stats\": {{\n    \"bodies\": 3,\n    \"energy_0\": {},\n    \"energy_drift\": \"{:.2e}\",\n    \"frames\": {}\n  }},\n  \"radii\": [{}],\n  \"masses\": [{}],\n  \"frames\": [\n    {}\n  ]\n}}\n",
+        fmt_f(e0),
+        e_drift,
+        num_frames,
+        radii.join(","),
+        masses.join(","),
+        frames_json.join(",\n    ")
+    );
+    write_json(path, &json)
+}
+
+/// Classic Demo 5: Water physics using glossy SPH particle balls crashing around a pillar.
+fn export_water_particles_demo(path: &Path) -> std::io::Result<()> {
+    let mut sim = WaterSim::new_default();
+    let num_frames = 96;
+    let dt = 1.0 / 34.0;
+    let mut frames_json = Vec::with_capacity(num_frames);
+
+    for f in 0..num_frames {
+        let ps: Vec<String> = sim.particles.iter().map(|p| fmt_vec3(p.pos)).collect();
+        frames_json.push(format!(
+            "{{\"frame\":{},\"t\":{},\"avg_speed\":{},\"particles\":[{}]}}",
+            f,
+            fmt_f(sim.time),
+            fmt_f(sim.avg_speed()),
+            ps.join(",")
+        ));
+        sim.step(dt);
+    }
+
+    let json = format!(
+        "{{\n  \"slug\": \"water-particles\",\n  \"category\": \"classic\",\n  \"title\": \"Water particle liquid simulation\",\n  \"subtitle\": \"225 SPH liquid spheres crashing across a tank around a brass deflector pillar with pressure and viscosity\",\n  \"crates\": [\"sebastian-dynamics\"],\n  \"stats\": {{\n    \"particles\": {},\n    \"viscosity\": {},\n    \"rest_density\": {},\n    \"frames\": {}\n  }},\n  \"tank_half\": [{},{}],\n  \"particle_radius\": {},\n  \"pillar\": {},\n  \"frames\": [\n    {}\n  ]\n}}\n",
+        sim.particles.len(),
+        fmt_f(sim.viscosity),
+        fmt_f(sim.rest_density),
+        num_frames,
+        fmt_f(sim.tank_half[0]),
+        fmt_f(sim.tank_half[1]),
+        fmt_f(sim.particle_radius),
+        fmt_vec3(sim.pillar),
+        frames_json.join(",\n    ")
+    );
+    write_json(path, &json)
+}
+
+/// Bonus Core Demo 6: Asymmetric 4D Euler-Arnold tumbling tesseract.
 fn export_euler_arnold_demo(path: &Path) -> std::io::Result<()> {
     let (verts, edges) = tesseract(0.95);
     let sigma = Metric4::Euclidean.e0_sq::<f64>();
@@ -71,7 +313,6 @@ fn export_euler_arnold_demo(path: &Path) -> std::io::Result<()> {
     let c2_0 = casimir_pfaffian(m);
     let e0 = inertia.kinetic_energy(m);
 
-    // Also compute a matching 4D curved-space orbital ribbon around the tesseract.
     let mut orbiter = Body4D::new([2.15, 0.0, 0.35, 0.15], [0.0, 0.82, 0.0, 0.32], 1.0);
     let orb_mode = GravityMode::CurvedSpace {
         mu: 2.35,
@@ -129,7 +370,7 @@ fn export_euler_arnold_demo(path: &Path) -> std::io::Result<()> {
 
     let edges_json: Vec<String> = edges.iter().map(|&(a, b)| format!("[{a},{b}]")).collect();
     let json = format!(
-        "{{\n  \"slug\": \"euler-arnold-4d\",\n  \"title\": \"4D Euler-Arnold Tumbling Tesseract\",\n  \"subtitle\": \"Asymmetric 6-plane so(4) rigid body with Casimir-preserving rotor conjugation\",\n  \"crates\": [\"sebastian-ga4\", \"sebastian-dynamics\"],\n  \"stats\": {{\n    \"casimir_1\": {},\n    \"casimir_1_drift\": \"{:.2e}\",\n    \"pfaffian_c2\": {},\n    \"pfaffian_c2_drift\": \"{:.2e}\",\n    \"energy_drift\": \"{:.2e}\",\n    \"frames\": {}\n  }},\n  \"edges\": [{}],\n  \"orbit_trail\": [{}],\n  \"frames\": [\n    {}\n  ]\n}}\n",
+        "{{\n  \"slug\": \"euler-arnold-4d\",\n  \"category\": \"core\",\n  \"title\": \"4D Euler-Arnold tesseract\",\n  \"subtitle\": \"Asymmetric 6-plane so(4) rigid body with Casimir-preserving rotor conjugation\",\n  \"crates\": [\"sebastian-ga4\", \"sebastian-dynamics\"],\n  \"stats\": {{\n    \"casimir_1\": {},\n    \"casimir_1_drift\": \"{:.2e}\",\n    \"pfaffian_c2\": {},\n    \"pfaffian_c2_drift\": \"{:.2e}\",\n    \"energy_drift\": \"{:.2e}\",\n    \"frames\": {}\n  }},\n  \"edges\": [{}],\n  \"orbit_trail\": [{}],\n  \"frames\": [\n    {}\n  ]\n}}\n",
         fmt_f(c1_0),
         c1_drift,
         fmt_f(c2_0),
@@ -143,8 +384,7 @@ fn export_euler_arnold_demo(path: &Path) -> std::io::Result<()> {
     write_json(path, &json)
 }
 
-/// Demo 2: Coordinate-free 4D Regge 5-simplex star relaxing under `Dual<f64>` action
-/// gradients with exact `SO(4)` holonomy tracking at the interior triangular hinge.
+/// Bonus Core Demo 7: Coordinate-free 4D Regge 5-simplex star.
 fn export_regge_star_demo(path: &Path) -> std::io::Result<()> {
     let mut star = ReggeComplex::star_around_hinge(5, 1.0);
     let rest_sq = star.edge_len_sq.clone();
@@ -161,7 +401,6 @@ fn export_regge_star_demo(path: &Path) -> std::io::Result<()> {
     let mut last_hol_diff = 0.0;
 
     for f in 0..num_frames {
-        // Sweep cosmological constant Λ gently so the hinge breathes between hyperbolic and positive regimes.
         let phase = (f as f64) / (num_frames as f64) * core::f64::consts::TAU;
         let lambda = 0.55 + 1.15 * phase.sin();
         let rep = star.relax_step(
@@ -222,7 +461,7 @@ fn export_regge_star_demo(path: &Path) -> std::io::Result<()> {
         .map(|(i, &(u, v))| format!("[{u},{v},{}]", if fixed[i] { 1 } else { 0 }))
         .collect();
     let json = format!(
-        "{{\n  \"slug\": \"regge-curvature-star\",\n  \"title\": \"Coordinate-Free 4D Regge Curvature Star\",\n  \"subtitle\": \"5 glued 4-simplices evolving purely from squared edge lengths via Dual-AD action gradients\",\n  \"crates\": [\"sebastian-regge\", \"sebastian-scalar\"],\n  \"stats\": {{\n    \"simplices\": {},\n    \"edges\": {},\n    \"initial_deficit_rad\": {},\n    \"final_deficit_rad\": {},\n    \"holonomy_trace_diff\": \"{:.2e}\",\n    \"interval_status\": \"{:?}\",\n    \"frames\": {}\n  }},\n  \"hinge\": [0,1,2],\n  \"edges\": [{}],\n  \"frames\": [\n    {}\n  ]\n}}\n",
+        "{{\n  \"slug\": \"regge-curvature-star\",\n  \"category\": \"core\",\n  \"title\": \"Regge 4-simplex curvature star\",\n  \"subtitle\": \"Coordinate-free 4-simplices evolving via Dual-AD action gradients with SO(4) holonomy tracking\",\n  \"crates\": [\"sebastian-regge\", \"sebastian-scalar\"],\n  \"stats\": {{\n    \"simplices\": {},\n    \"edges\": {},\n    \"initial_deficit_rad\": {},\n    \"final_deficit_rad\": {},\n    \"holonomy_trace_diff\": \"{:.2e}\",\n    \"interval_status\": \"{:?}\",\n    \"frames\": {}\n  }},\n  \"hinge\": [0,1,2],\n  \"edges\": [{}],\n  \"frames\": [\n    {}\n  ]\n}}\n",
         star.simplices.len(),
         star.edges.len(),
         fmt_f(initial_deficit),
@@ -232,127 +471,6 @@ fn export_regge_star_demo(path: &Path) -> std::io::Result<()> {
         num_frames,
         edges_json.join(","),
         frames_json.join(",\n    ")
-    );
-    write_json(path, &json)
-}
-
-/// Demo 3: Identical 3D/4D grid transformed by the exact same `Motor4::translation`
-/// bivector across Hyperbolic (`σ = -1`), Euclidean (`σ = 0`), and Spherical (`σ = +1`).
-fn export_curvature_lattice_demo(path: &Path) -> std::io::Result<()> {
-    let origin = [0.0, 0.0, 0.0, 0.0];
-    let samples = [-1.05, -0.7, -0.35, 0.0, 0.35, 0.7, 1.05];
-    let mut edges = Vec::new();
-    let n = samples.len();
-    for x in 0..n {
-        for y in 0..n {
-            for z in 0..n {
-                let idx = (x * n + y) * n + z;
-                if x + 1 < n {
-                    edges.push(format!("[{idx},{}]", ((x + 1) * n + y) * n + z));
-                }
-                if y + 1 < n {
-                    edges.push(format!("[{idx},{}]", (x * n + (y + 1)) * n + z));
-                }
-                if z + 1 < n {
-                    edges.push(format!("[{idx},{}]", (x * n + y) * n + (z + 1)));
-                }
-            }
-        }
-    }
-
-    let build_points = |metric: Metric4| -> String {
-        let sigma = metric.e0_sq::<f64>();
-        let mut pts = Vec::with_capacity(n * n * n);
-        for &x in &samples {
-            for &y in &samples {
-                for &z in &samples {
-                    // Use pure Motor4::translation for every lattice node!
-                    let p = Motor4::translation(x, y, z, 0.0, sigma).transform_point(origin, sigma);
-                    let clamped = [
-                        p[0].clamp(-2.1, 2.1),
-                        p[1].clamp(-2.1, 2.1),
-                        p[2].clamp(-2.1, 2.1),
-                    ];
-                    pts.push(fmt_vec3(clamped));
-                }
-            }
-        }
-        pts.join(",")
-    };
-
-    let json = format!(
-        "{{\n  \"slug\": \"curvature-dial-ga4\",\n  \"title\": \"Cayley-Klein Curvature Dial (H4, E4, S4)\",\n  \"subtitle\": \"The exact same Motor4::translation applied under σ = -1, σ = 0, and σ = +1\",\n  \"crates\": [\"sebastian-ga4\"],\n  \"stats\": {{\n    \"nodes_per_lattice\": {},\n    \"tanh_1\": {},\n    \"euclid_1\": 1.0,\n    \"tan_1\": {}\n  }},\n  \"edges\": [{}],\n  \"lattices\": {{\n    \"hyperbolic\": [{}],\n    \"euclidean\": [{}],\n    \"spherical\": [{}]\n  }}\n}}\n",
-        n * n * n,
-        fmt_f(1.0_f64.tanh()),
-        fmt_f(1.0_f64.tan()),
-        edges.join(","),
-        build_points(Metric4::Hyperbolic),
-        build_points(Metric4::Euclidean),
-        build_points(Metric4::Spherical),
-    );
-    write_json(path, &json)
-}
-
-/// Demo 4: Real Herglotz contact dynamics comparing flat 4D `1/r³` instability,
-/// curved `σ > 0` orbital confinement, and geometric contact dissipation (`γ = 0.22`).
-fn export_contact_orbits_demo(path: &Path) -> std::io::Result<()> {
-    let run_track = |mode: GravityMode, gamma: f64, steps: usize, dt: f64| -> (String, f64, f64) {
-        let mut b = Body4D::new([1.75, 0.0, 0.35, 0.12], [0.0, 0.88, 0.0, 0.28], 1.0);
-        b.use_euler_arnold = false;
-        let e0 = b.kinetic_energy()
-            + sebastian_dynamics::eval_potential(b.q, mode, 0.0);
-        let mut pts = Vec::with_capacity(steps);
-        for _ in 0..steps {
-            let p3 = project_4d_to_3d_perspective(b.q, 4.8);
-            pts.push(fmt_vec3([
-                p3[0].clamp(-3.5, 3.5),
-                p3[1].clamp(-3.5, 3.5),
-                p3[2].clamp(-3.5, 3.5),
-            ]));
-            step_contact_body(&mut b, dt, gamma, mode, Metric4::Euclidean, 0.0);
-        }
-        let e1 = b.kinetic_energy()
-            + sebastian_dynamics::eval_potential(b.q, mode, 0.0);
-        (pts.join(","), e0, e1)
-    };
-
-    let (inv_cube, ic0, ic1) = run_track(
-        GravityMode::InverseCube4D {
-            mu: 2.0,
-            softening: 0.2,
-        },
-        0.0,
-        420,
-        0.015,
-    );
-    let (curved, cv0, cv1) = run_track(
-        GravityMode::CurvedSpace {
-            mu: 2.2,
-            sigma: 0.65,
-            softening: 0.22,
-        },
-        0.0,
-        420,
-        0.015,
-    );
-    let (damped, dm0, dm1) = run_track(
-        GravityMode::Harmonic4D { k: 1.4 },
-        0.22,
-        420,
-        0.015,
-    );
-
-    let json = format!(
-        "{{\n  \"slug\": \"contact-ehrenfest-orbits\",\n  \"title\": \"Herglotz Contact Orbits & 4D Gravity\",\n  \"subtitle\": \"Comparing flat 4D 1/r3 instability, curved σ-confinement, and geometric contact dissipation\",\n  \"crates\": [\"sebastian-dynamics\", \"sebastian-scalar\"],\n  \"stats\": {{\n    \"steps\": 420,\n    \"inverse_cube_e0\": {},\n    \"inverse_cube_e1\": {},\n    \"curved_e0\": {},\n    \"curved_e1\": {},\n    \"damped_e0\": {},\n    \"damped_e1\": {}\n  }},\n  \"tracks\": {{\n    \"inverse_cube\": [{}],\n    \"curved_confined\": [{}],\n    \"contact_damped\": [{}]\n  }}\n}}\n",
-        fmt_f(ic0),
-        fmt_f(ic1),
-        fmt_f(cv0),
-        fmt_f(cv1),
-        fmt_f(dm0),
-        fmt_f(dm1),
-        inv_cube,
-        curved,
-        damped,
     );
     write_json(path, &json)
 }

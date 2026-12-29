@@ -6,6 +6,7 @@ members = [
     "crates/sebastian-regge",
     "crates/sebastian-dynamics",
     "crates/sebastian-app",
+    "crates/sebastian-launcher",
 ]
 
 [workspace.package]

@@ -1,10 +1,10 @@
 {
-  "curvature": { "hyperbolic": 0.761594, "euclidean": 1.000000, "spherical": 1.557408 },
-  "double_rotation": [0.000000,1.000000,0.000000,1.000000],
+  "curvature": { "hyperbolic": 0.7616, "euclidean": 1.0000, "spherical": 1.5574 },
+  "double_rotation": [0.0000,1.0000,0.0000,1.0000],
   "interval_v4": { "lo": 2.32621297e-2, "hi": 2.33225864e-2, "width": 6.046e-5 },
   "schlaefli_residual": "8.327e-17",
-  "holonomy": { "alpha": 1.160169, "deficit": 1.160169, "diff": "4.44e-16" },
-  "casimirs": { "c1_before": 5.220850, "c1_after": 5.220850, "c2_before": 2.005575, "c2_after": 2.005575 },
-  "contact_energy": { "e0": 0.104087, "e1": 0.104087, "action": 0.621893 },
+  "holonomy": { "alpha": 1.1602, "deficit": 1.1602, "diff": "4.44e-16" },
+  "casimirs": { "c1_before": 5.2209, "c1_after": 5.2209, "c2_before": 2.0056, "c2_after": 2.0056 },
+  "contact_energy": { "e0": 0.1041, "e1": 0.1041, "action": 0.6219 },
   "regge_interval_status": "Valid"
 }

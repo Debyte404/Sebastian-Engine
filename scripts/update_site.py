@@ -1,5 +1,5 @@
-"""Generates site/data/manifest.json from the live Git repo, Cargo workspace,
-exported Sebastian Engine demos, and rendered Blender media.
+"""Generates site/data/manifest.json from the exported Sebastian Engine demos,
+rendered Blender Cycles media, and packaged desktop/Blender downloads.
 
 Usage:
     python3 scripts/update_site.py [--export] [--render-mode stills|anim|all]
@@ -16,83 +16,103 @@ SITE_DIR = ROOT / "site"
 DATA_DIR = SITE_DIR / "data"
 DEMOS_DIR = DATA_DIR / "demos"
 MEDIA_DIR = SITE_DIR / "media"
+DOWNLOADS_DIR = SITE_DIR / "downloads"
+REPO_URL = "https://github.com/Debyte404/Sebastian-Engine"
+RELEASE_BASE = f"{REPO_URL}/releases/latest/download"
 
 DEMO_CATALOG = [
     {
-        "slug": "euler-arnold-4d",
+        "slug": "wrecking-ball",
         "index": "01",
-        "title": "4D Euler-Arnold tumbling tesseract",
-        "summary": "An asymmetric 4D rigid body rotating across all six so(4) planes simultaneously via rotor conjugation, surrounded by a curved-space orbit.",
+        "category": "classic",
+        "title": "Wrecking ball vs brick wall",
+        "summary": "A 36 kg steel pendulum slams into a 33-brick staggered masonry wall, propagating rigid-body impulses, spin, and floor bounce.",
+        "image": "media/demo-wrecking-ball.png",
+        "video": "media/wrecking-ball.mp4",
+        "data": "data/demos/wrecking-ball.json",
+        "crates": ["sebastian-dynamics"],
+        "featured": True,
+    },
+    {
+        "slug": "fabric-cut",
+        "index": "02",
+        "category": "classic",
+        "title": "Fabric simulation with cuts",
+        "summary": "A pinned woven sheet under gravity and breeze gets sliced open by a sweeping razor disc—or drag directly across the live viewport to tear it yourself.",
+        "image": "media/demo-fabric-cut.png",
+        "video": "media/fabric-cut.mp4",
+        "data": "data/demos/fabric-cut.json",
+        "crates": ["sebastian-dynamics"],
+        "featured": False,
+    },
+    {
+        "slug": "water-particles",
+        "index": "03",
+        "category": "classic",
+        "title": "Water particle liquid",
+        "summary": "225 SPH fluid spheres collapse in a dam-break wave, colliding around a machined brass deflector pillar inside a steel-framed tank.",
+        "image": "media/demo-water-particles.png",
+        "video": "media/water-particles.mp4",
+        "data": "data/demos/water-particles.json",
+        "crates": ["sebastian-dynamics"],
+        "featured": False,
+    },
+    {
+        "slug": "two-body-orbit",
+        "index": "04",
+        "category": "classic",
+        "title": "Two-body binary orbit",
+        "summary": "Unequal-mass gravitational partners integrated with symplectic splitting so orbital energy stays tightly bounded without artificial drift.",
+        "image": "media/demo-two-body-orbit.png",
+        "video": None,
+        "data": "data/demos/two-body-orbit.json",
+        "crates": ["sebastian-dynamics"],
+        "featured": False,
+    },
+    {
+        "slug": "three-body",
+        "index": "05",
+        "category": "classic",
+        "title": "Three-body problem",
+        "summary": "A perturbed 3D Chenciner–Montgomery figure-eight dance tracing chaotic yet energy-bounded gravitational braids.",
+        "image": "media/demo-three-body.png",
+        "video": None,
+        "data": "data/demos/three-body.json",
+        "crates": ["sebastian-dynamics"],
+        "featured": False,
+    },
+    {
+        "slug": "euler-arnold-4d",
+        "index": "06",
+        "category": "core",
+        "title": "4D Euler-Arnold tesseract",
+        "summary": "An asymmetric 4D rigid body rotating across all six so(4) planes simultaneously while preserving both Casimir invariants.",
         "image": "media/hero-euler-arnold.png",
         "video": "media/euler-arnold-4d.mp4",
         "data": "data/demos/euler-arnold-4d.json",
         "crates": ["sebastian-ga4", "sebastian-dynamics"],
-        "featured": True,
+        "featured": False,
     },
     {
         "slug": "regge-curvature-star",
-        "index": "02",
-        "title": "Coordinate-free Regge curvature star",
-        "summary": "Five 4-simplices glued around one interior triangle, evolving purely from squared edge lengths under Dual automatic-differentiation gradients while tracking loop holonomy.",
+        "index": "07",
+        "category": "core",
+        "title": "Regge 4-simplex curvature star",
+        "summary": "Five 4-simplices glued around one hinge triangle evolving purely from squared edge lengths with exact Dual-AD Schläfli gradients.",
         "image": "media/demo-regge-star.png",
         "video": None,
         "data": "data/demos/regge-curvature-star.json",
         "crates": ["sebastian-regge", "sebastian-scalar"],
         "featured": False,
     },
-    {
-        "slug": "curvature-dial-ga4",
-        "index": "03",
-        "title": "Cayley-Klein curvature dial",
-        "summary": "The exact same Motor4 translation applied to identical lattice coordinates under hyperbolic (σ = -1), Euclidean (σ = 0), and spherical (σ = +1) metrics.",
-        "image": "media/demo-curvature-dial.png",
-        "video": None,
-        "data": "data/demos/curvature-dial-ga4.json",
-        "crates": ["sebastian-ga4"],
-        "featured": False,
-    },
-    {
-        "slug": "contact-ehrenfest-orbits",
-        "index": "04",
-        "title": "Herglotz contact orbits and 4D gravity",
-        "summary": "Flat 4D inverse-cube gravity (Ehrenfest orbital instability), curved-space orbital confinement, and geometric contact dissipation integrated without velocity clamping.",
-        "image": "media/demo-contact-orbits.png",
-        "video": None,
-        "data": "data/demos/contact-ehrenfest-orbits.json",
-        "crates": ["sebastian-dynamics", "sebastian-scalar"],
-        "featured": False,
-    },
 ]
-
-
-def run_cmd(args):
-    res = subprocess.run(args, cwd=ROOT, capture_output=True, text=True)
-    if res.returncode != 0:
-        return ""
-    return res.stdout.strip()
-
-
-def get_git_info():
-    sha = run_cmd(["git", "rev-parse", "--short", "HEAD"]) or "local"
-    branch = run_cmd(["git", "rev-parse", "--abbrev-ref", "HEAD"]) or "main"
-    raw_log = run_cmd(["git", "log", "-n", "6", "--pretty=format:%h|%cs|%s"])
-    commits = []
-    for line in raw_log.splitlines():
-        parts = line.split("|", 2)
-        if len(parts) == 3:
-            commits.append({"sha": parts[0], "date": parts[1], "message": parts[2]})
-    return {"sha": sha, "branch": branch, "commits": commits}
 
 
 def discover_crates():
     crates_dir = ROOT / "crates"
     if not crates_dir.exists():
         return []
-    out = []
-    for p in sorted(crates_dir.iterdir()):
-        if (p / "Cargo.toml").exists():
-            out.append(p.name)
-    return out
+    return sorted(p.name for p in crates_dir.iterdir() if (p / "Cargo.toml").exists())
 
 
 def discover_extra_demos():
@@ -115,6 +135,7 @@ def discover_extra_demos():
             {
                 "slug": slug,
                 "index": f"{idx:02d}",
+                "category": raw.get("category", "classic"),
                 "title": raw.get("title", slug),
                 "summary": raw.get("subtitle", ""),
                 "image": f"media/{img_candidate.name}" if img_candidate.exists() else None,
@@ -139,7 +160,7 @@ def main():
     if "--render-mode" in args:
         mode = args[args.index("--render-mode") + 1]
         subprocess.run(
-            ["blender", "--background", "--python", "scripts/render_blender.py", "--", "--mode", mode],
+            ["blender", "--background", "--python", "scripts/render_blender_v2.py", "--", "--mode", mode],
             cwd=ROOT,
             check=True,
         )
@@ -155,9 +176,11 @@ def main():
         if data_file.exists():
             raw = json.loads(data_file.read_text(encoding="utf-8"))
             item["stats"] = raw.get("stats", {})
+            item["frames"] = len(raw.get("frames", []))
             item["data_available"] = True
         else:
             item["stats"] = {}
+            item["frames"] = 0
             item["data_available"] = False
         if item["image"] and not (SITE_DIR / item["image"]).exists():
             item["image"] = None
@@ -165,19 +188,27 @@ def main():
             item["video"] = None
         demos.append(item)
 
+    addon_zip = DOWNLOADS_DIR / "sebastian-engine-blender-addon.zip"
+    downloads = {
+        "windows_launcher_exe": f"{RELEASE_BASE}/sebastian-launcher.exe",
+        "windows_cli_exe": f"{RELEASE_BASE}/sebastian-app.exe",
+        "blender_addon_zip": "downloads/sebastian-engine-blender-addon.zip" if addon_zip.exists() else None,
+        "blender_addon_release_zip": f"{RELEASE_BASE}/sebastian-engine-blender-addon.zip",
+        "blender_addon_bytes": addon_zip.stat().st_size if addon_zip.exists() else 0,
+    }
+
     manifest = {
         "project": "Sebastian Engine",
-        "repo": "https://github.com/Debyte404/Sebastian-Engine",
-        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
-        "rustc_version": run_cmd(["rustc", "--version"]) or "rustc 1.95+",
-        "git": get_git_info(),
+        "repo": REPO_URL,
+        "updated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "crates": discover_crates(),
         "telemetry": telemetry,
+        "downloads": downloads,
         "demos": demos,
     }
     out = DATA_DIR / "manifest.json"
     out.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    print(f"Updated {out} ({len(demos)} demos, commit {manifest['git']['sha']})")
+    print(f"Updated {out} ({len(demos)} demos, addon={addon_zip.exists()})")
 
 
 if __name__ == "__main__":

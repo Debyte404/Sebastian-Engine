@@ -1,46 +1,20 @@
 {
   "project": "Sebastian Engine",
   "repo": "https://github.com/Debyte404/Sebastian-Engine",
-  "generated_at": "2026-12-28 03:39 UTC",
-  "rustc_version": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
-  "git": {
-    "sha": "d9a9376",
-    "branch": "main",
-    "commits": [
-      {
-        "sha": "d9a9376",
-        "date": "2026-12-28",
-        "message": "Add unslop promo site, Blender Cycles demos, exporter, and GitHub Pages auto-sync"
-      },
-      {
-        "sha": "b78f508",
-        "date": "2026-12-28",
-        "message": "Pivot to Rust: 4D Cayley-Klein GA, Regge calculus, holonomy, Euler-Arnold & docs sync"
-      },
-      {
-        "sha": "82ac038",
-        "date": "2026-07-16",
-        "message": "update splash"
-      },
-      {
-        "sha": "b13b7f2",
-        "date": "2026-07-09",
-        "message": "Initial commit"
-      }
-    ]
-  },
+  "updated_at": "2026-12-28 06:18 UTC",
   "crates": [
     "sebastian-app",
     "sebastian-dynamics",
     "sebastian-ga4",
+    "sebastian-launcher",
     "sebastian-regge",
     "sebastian-scalar"
   ],
   "telemetry": {
     "curvature": {
-      "hyperbolic": 0.761594,
+      "hyperbolic": 0.7616,
       "euclidean": 1.0,
-      "spherical": 1.557408
+      "spherical": 1.5574
     },
     "double_rotation": [
       0.0,
@@ -55,29 +29,147 @@
     },
     "schlaefli_residual": "8.327e-17",
     "holonomy": {
-      "alpha": 1.160169,
-      "deficit": 1.160169,
+      "alpha": 1.1602,
+      "deficit": 1.1602,
       "diff": "4.44e-16"
     },
     "casimirs": {
-      "c1_before": 5.22085,
-      "c1_after": 5.22085,
-      "c2_before": 2.005575,
-      "c2_after": 2.005575
+      "c1_before": 5.2209,
+      "c1_after": 5.2209,
+      "c2_before": 2.0056,
+      "c2_after": 2.0056
     },
     "contact_energy": {
-      "e0": 0.104087,
-      "e1": 0.104087,
-      "action": 0.621893
+      "e0": 0.1041,
+      "e1": 0.1041,
+      "action": 0.6219
     },
     "regge_interval_status": "Valid"
   },
+  "downloads": {
+    "windows_launcher_exe": "https://github.com/Debyte404/Sebastian-Engine/releases/latest/download/sebastian-launcher.exe",
+    "windows_cli_exe": "https://github.com/Debyte404/Sebastian-Engine/releases/latest/download/sebastian-app.exe",
+    "blender_addon_zip": "downloads/sebastian-engine-blender-addon.zip",
+    "blender_addon_release_zip": "https://github.com/Debyte404/Sebastian-Engine/releases/latest/download/sebastian-engine-blender-addon.zip",
+    "blender_addon_bytes": 8646
+  },
   "demos": [
     {
-      "slug": "euler-arnold-4d",
+      "slug": "wrecking-ball",
       "index": "01",
-      "title": "4D Euler-Arnold tumbling tesseract",
-      "summary": "An asymmetric 4D rigid body rotating across all six so(4) planes simultaneously via rotor conjugation, surrounded by a curved-space orbit.",
+      "category": "classic",
+      "title": "Wrecking ball vs brick wall",
+      "summary": "A 36 kg steel pendulum slams into a 33-brick staggered masonry wall, propagating rigid-body impulses, spin, and floor bounce.",
+      "image": "media/demo-wrecking-ball.png",
+      "video": "media/wrecking-ball.mp4",
+      "data": "data/demos/wrecking-ball.json",
+      "crates": [
+        "sebastian-dynamics"
+      ],
+      "featured": true,
+      "stats": {
+        "bricks": 33,
+        "bricks_displaced": 33,
+        "ball_mass_kg": 36.0,
+        "frames": 110
+      },
+      "frames": 110,
+      "data_available": true
+    },
+    {
+      "slug": "fabric-cut",
+      "index": "02",
+      "category": "classic",
+      "title": "Fabric simulation with cuts",
+      "summary": "A pinned woven sheet under gravity and breeze gets sliced open by a sweeping razor disc\u2014or drag directly across the live viewport to tear it yourself.",
+      "image": "media/demo-fabric-cut.png",
+      "video": "media/fabric-cut.mp4",
+      "data": "data/demos/fabric-cut.json",
+      "crates": [
+        "sebastian-dynamics"
+      ],
+      "featured": false,
+      "stats": {
+        "vertices": 192,
+        "total_springs": 686,
+        "severed_links": 122,
+        "frames": 100
+      },
+      "frames": 100,
+      "data_available": true
+    },
+    {
+      "slug": "water-particles",
+      "index": "03",
+      "category": "classic",
+      "title": "Water particle liquid",
+      "summary": "225 SPH fluid spheres collapse in a dam-break wave, colliding around a machined brass deflector pillar inside a steel-framed tank.",
+      "image": "media/demo-water-particles.png",
+      "video": "media/water-particles.mp4",
+      "data": "data/demos/water-particles.json",
+      "crates": [
+        "sebastian-dynamics"
+      ],
+      "featured": false,
+      "stats": {
+        "particles": 225,
+        "viscosity": 0.28,
+        "rest_density": 28.0,
+        "frames": 96
+      },
+      "frames": 96,
+      "data_available": true
+    },
+    {
+      "slug": "two-body-orbit",
+      "index": "04",
+      "category": "classic",
+      "title": "Two-body binary orbit",
+      "summary": "Unequal-mass gravitational partners integrated with symplectic splitting so orbital energy stays tightly bounded without artificial drift.",
+      "image": "media/demo-two-body-orbit.png",
+      "video": null,
+      "data": "data/demos/two-body-orbit.json",
+      "crates": [
+        "sebastian-dynamics"
+      ],
+      "featured": false,
+      "stats": {
+        "bodies": 2,
+        "energy_0": -1.0109,
+        "energy_drift": "1.99e-5",
+        "frames": 140
+      },
+      "frames": 140,
+      "data_available": true
+    },
+    {
+      "slug": "three-body",
+      "index": "05",
+      "category": "classic",
+      "title": "Three-body problem",
+      "summary": "A perturbed 3D Chenciner\u2013Montgomery figure-eight dance tracing chaotic yet energy-bounded gravitational braids.",
+      "image": "media/demo-three-body.png",
+      "video": null,
+      "data": "data/demos/three-body.json",
+      "crates": [
+        "sebastian-dynamics"
+      ],
+      "featured": false,
+      "stats": {
+        "bodies": 3,
+        "energy_0": -0.7638,
+        "energy_drift": "1.02e-4",
+        "frames": 180
+      },
+      "frames": 180,
+      "data_available": true
+    },
+    {
+      "slug": "euler-arnold-4d",
+      "index": "06",
+      "category": "core",
+      "title": "4D Euler-Arnold tesseract",
+      "summary": "An asymmetric 4D rigid body rotating across all six so(4) planes simultaneously while preserving both Casimir invariants.",
       "image": "media/hero-euler-arnold.png",
       "video": "media/euler-arnold-4d.mp4",
       "data": "data/demos/euler-arnold-4d.json",
@@ -85,22 +177,24 @@
         "sebastian-ga4",
         "sebastian-dynamics"
       ],
-      "featured": true,
+      "featured": false,
       "stats": {
-        "casimir_1": 18.382443,
+        "casimir_1": 18.3824,
         "casimir_1_drift": "1.38e-12",
-        "pfaffian_c2": 2.998191,
+        "pfaffian_c2": 2.9982,
         "pfaffian_c2_drift": "2.33e-13",
         "energy_drift": "1.03e-5",
         "frames": 120
       },
+      "frames": 120,
       "data_available": true
     },
     {
       "slug": "regge-curvature-star",
-      "index": "02",
-      "title": "Coordinate-free Regge curvature star",
-      "summary": "Five 4-simplices glued around one interior triangle, evolving purely from squared edge lengths under Dual automatic-differentiation gradients while tracking loop holonomy.",
+      "index": "07",
+      "category": "core",
+      "title": "Regge 4-simplex curvature star",
+      "summary": "Five 4-simplices glued around one hinge triangle evolving purely from squared edge lengths with exact Dual-AD Schl\u00e4fli gradients.",
       "image": "media/demo-regge-star.png",
       "video": null,
       "data": "data/demos/regge-curvature-star.json",
@@ -112,56 +206,13 @@
       "stats": {
         "simplices": 5,
         "edges": 23,
-        "initial_deficit_rad": -0.336936,
-        "final_deficit_rad": -9.416474,
+        "initial_deficit_rad": -0.3369,
+        "final_deficit_rad": -9.4165,
         "holonomy_trace_diff": "6.28e0",
         "interval_status": "Uncertain",
         "frames": 96
       },
-      "data_available": true
-    },
-    {
-      "slug": "curvature-dial-ga4",
-      "index": "03",
-      "title": "Cayley-Klein curvature dial",
-      "summary": "The exact same Motor4 translation applied to identical lattice coordinates under hyperbolic (\u03c3 = -1), Euclidean (\u03c3 = 0), and spherical (\u03c3 = +1) metrics.",
-      "image": "media/demo-curvature-dial.png",
-      "video": null,
-      "data": "data/demos/curvature-dial-ga4.json",
-      "crates": [
-        "sebastian-ga4"
-      ],
-      "featured": false,
-      "stats": {
-        "nodes_per_lattice": 343,
-        "tanh_1": 0.761594,
-        "euclid_1": 1.0,
-        "tan_1": 1.557408
-      },
-      "data_available": true
-    },
-    {
-      "slug": "contact-ehrenfest-orbits",
-      "index": "04",
-      "title": "Herglotz contact orbits and 4D gravity",
-      "summary": "Flat 4D inverse-cube gravity (Ehrenfest orbital instability), curved-space orbital confinement, and geometric contact dissipation integrated without velocity clamping.",
-      "image": "media/demo-contact-orbits.png",
-      "video": null,
-      "data": "data/demos/contact-ehrenfest-orbits.json",
-      "crates": [
-        "sebastian-dynamics",
-        "sebastian-scalar"
-      ],
-      "featured": false,
-      "stats": {
-        "steps": 420,
-        "inverse_cube_e0": 0.117701,
-        "inverse_cube_e1": 0.117703,
-        "curved_e0": 0.467702,
-        "curved_e1": 0.467702,
-        "damped_e0": 2.66598,
-        "damped_e1": 0.70998
-      },
+      "frames": 96,
       "data_available": true
     }
   ]

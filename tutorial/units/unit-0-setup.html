@@ -119,34 +119,42 @@
                     </tr>
                     <tr>
                       <td>crates/sebastian-app</td>
-                      <td>Default headless telemetry runner; optional <code>--features gui</code> native 4D telescope.</td>
+                      <td>Default headless telemetry runner &amp; JSON scene exporter; optional <code>--features gui</code> 4D telescope.</td>
                       <td>Optional <code>eframe</code></td>
+                    </tr>
+                    <tr>
+                      <td>crates/sebastian-launcher</td>
+                      <td>Standalone dark-hardware desktop launcher hosting all 7 interactive demos (distributed as <code>sebastian-launcher.exe</code> on Windows).</td>
+                      <td><code>eframe</code></td>
                     </tr>
                   </tbody>
                 </table>
               </div>
-              <p class="note">Keeping all math and physics crates free of windowing or GPU crates guarantees deterministic headless testing in CI and instant compilation.</p>
+              <p class="note">Keeping all math and physics crates free of windowing or GPU crates guarantees deterministic headless testing in CI and instant compilation. Pre-built Windows <code>.exe</code> binaries and the Blender 4.0+ add-on zip are published on the GitHub <em>latest</em> release.</p>
             </section>
 
             <section class="section" id="commands">
               <h2>Daily Cargo Commands</h2>
-              <pre><code># Run every unit test across all 5 crates (headless, fast)
+              <pre><code># Run every unit test across all 6 crates (headless, fast)
 cargo test --workspace
+
+# Launch the desktop launcher hosting all 7 demos (or download sebastian-launcher.exe on Windows)
+cargo run --release -p sebastian-launcher
 
 # Run the headless 4D + Regge + Euler–Arnold telemetry report
 cargo run -p sebastian-app
 
-# Launch the native wgpu + egui + winit 4D telescope window
-cargo run -p sebastian-app --features gui</code></pre>
+# Export a single demo JSON for the Blender 4.0+ add-on
+cargo run --release -p sebastian-app -- --export-scene wrecking-ball out.json</code></pre>
             </section>
 
             <section class="section" id="checklist">
               <h2>Finish Checklist</h2>
               <ul class="checklist">
-                <li><span class="box">✓</span><span><code>rustc --version</code> reports ≥ 1.95.0.</span></li>
+                <li><span class="box">✓</span><span><code>rustc --version</code> reports ≥ 1.95.0 (or use <code>sebastian-launcher.exe</code> on Windows without installing Rust).</span></li>
                 <li><span class="box">✓</span><span><code>cargo test --workspace</code> passes with zero warnings.</span></li>
                 <li><span class="box">✓</span><span><code>cargo run -p sebastian-app</code> prints curvature, Schläfli residual, Regge relaxation, holonomy, and Casimir telemetry.</span></li>
-                <li><span class="box">✓</span><span>You can explain why <code>eframe</code> lives behind an optional feature in <code>sebastian-app</code> rather than inside the physics crates.</span></li>
+                <li><span class="box">✓</span><span>Optional: install <code>sebastian-engine-blender-addon.zip</code> in Blender 4.0+ via <em>Edit → Preferences → Add-ons → Install</em>.</span></li>
               </ul>
               <nav class="unit-nav" aria-label="Unit navigation">
                 <a href="../index.html">← Tutorial Home</a>
