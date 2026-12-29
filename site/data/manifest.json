@@ -1,7 +1,7 @@
 {
   "project": "Sebastian Engine",
   "repo": "https://github.com/Debyte404/Sebastian-Engine",
-  "updated_at": "2026-12-29 09:05 UTC",
+  "updated_at": "2026-12-29 10:15 UTC",
   "crates": [
     "sebastian-app",
     "sebastian-dynamics",
@@ -61,7 +61,7 @@
       "title": "Wrecking ball vs brick wall",
       "summary": "A 36 kg steel pendulum slams into a 33-brick staggered masonry wall, propagating rigid-body impulses, spin, and floor bounce.",
       "image": "media/demo-wrecking-ball.png",
-      "video": "media/wrecking-ball.mp4",
+      "video": null,
       "data": "data/demos/wrecking-ball.json",
       "crates": [
         "sebastian-dynamics"
@@ -83,7 +83,7 @@
       "title": "Fabric simulation with cuts",
       "summary": "A pinned woven sheet under gravity and breeze gets sliced open by a sweeping razor disc\u2014or drag directly across the live viewport to tear it yourself.",
       "image": "media/demo-fabric-cut.png",
-      "video": "media/fabric-cut.mp4",
+      "video": null,
       "data": "data/demos/fabric-cut.json",
       "crates": [
         "sebastian-dynamics"
@@ -105,7 +105,7 @@
       "title": "Water particle liquid",
       "summary": "225 SPH fluid spheres collapse in a dam-break wave, colliding around a machined brass deflector pillar inside a steel-framed tank.",
       "image": "media/demo-water-particles.png",
-      "video": "media/water-particles.mp4",
+      "video": null,
       "data": "data/demos/water-particles.json",
       "crates": [
         "sebastian-dynamics"
@@ -127,7 +127,7 @@
       "title": "Two-body binary orbit",
       "summary": "Unequal-mass gravitational partners running indefinitely via 4th-order symplectic splitting so orbital energy stays tightly bounded.",
       "image": "media/demo-two-body-orbit.png",
-      "video": "media/two-body-orbit.mp4",
+      "video": null,
       "data": "data/demos/two-body-orbit.json",
       "crates": [
         "sebastian-dynamics"
@@ -149,7 +149,7 @@
       "title": "Three-body problem",
       "summary": "An endless 3D Chenciner\u2013Montgomery figure-eight gravitational dance weaving live chaotic braids in the browser and Blender Cycles.",
       "image": "media/demo-three-body.png",
-      "video": "media/three-body.mp4",
+      "video": null,
       "data": "data/demos/three-body.json",
       "crates": [
         "sebastian-dynamics"
@@ -171,7 +171,7 @@
       "title": "4D Euler-Arnold tesseract",
       "summary": "An asymmetric 4D rigid body rotating across all six so(4) planes simultaneously while preserving both Casimir invariants.",
       "image": "media/hero-euler-arnold.png",
-      "video": "media/euler-arnold-4d.mp4",
+      "video": null,
       "data": "data/demos/euler-arnold-4d.json",
       "crates": [
         "sebastian-ga4",
