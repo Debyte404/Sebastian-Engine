@@ -764,247 +764,514 @@ class FabricCutScene {
 }
 
 /* =====================================================================
- * 3. HIGH-RES WATER TANK (1,200 Fine Particles + CFD Velocity Heatmap!)
+ * 3. SEBASTIAN LAGUE-STYLE 3D SPH FLUID TANK
+ *    - 4,704 real 3D SPH particles desktop (2,880 mobile) via pair-cached
+ *      14-cell symmetric Double-Density Relaxation (Clavet 2005)
+ *    - WebGL2 GLSL3 ray-sphere impostor shader (2 tris/particle, analytic
+ *      normals, sun specular, Fresnel rim, exact per-pixel gl_FragDepth!)
+ *    - Modes: 'waves' (continuous curling ocean waves), 'dambreak', 'pillars'
+ *    - Palettes: 'velocity' (cobalt->cyan->gold->orange->red), 'ocean' (deep->teal->foam)
  * ===================================================================== */
+function lagueVelocityColor(t, outArr, off) {
+  const c = t < 0 ? 0 : t > 1 ? 1 : t;
+  let r, g, b;
+  if (c < 0.22) {
+    const u = c / 0.22;
+    r = 0.05 + u * 0.03;
+    g = 0.20 + u * 0.34;
+    b = 0.72 + u * 0.24;
+  } else if (c < 0.46) {
+    const u = (c - 0.22) / 0.24;
+    r = 0.08 + u * 0.08;
+    g = 0.54 + u * 0.38;
+    b = 0.96 - u * 0.14;
+  } else if (c < 0.68) {
+    const u = (c - 0.46) / 0.22;
+    r = 0.16 + u * 0.80;
+    g = 0.92 - u * 0.05;
+    b = 0.82 - u * 0.68;
+  } else if (c < 0.86) {
+    const u = (c - 0.68) / 0.18;
+    r = 0.96 + u * 0.04;
+    g = 0.87 - u * 0.42;
+    b = 0.14 - u * 0.06;
+  } else {
+    const u = (c - 0.86) / 0.14;
+    r = 1.0;
+    g = 0.45 - u * 0.32;
+    b = 0.08 - u * 0.04;
+  }
+  outArr[off] = r; outArr[off + 1] = g; outArr[off + 2] = b;
+}
+
+function lagueOceanColor(t, heightNorm, outArr, off) {
+  const foam = Math.max(0, Math.min(1, t * 0.85 + heightNorm * 0.45 - 0.35));
+  let r = 0.03 + heightNorm * 0.12;
+  let g = 0.19 + heightNorm * 0.52;
+  let b = 0.52 + heightNorm * 0.38;
+  if (foam > 0) {
+    const f = foam * foam;
+    r = r + (0.96 - r) * f;
+    g = g + (0.99 - g) * f;
+    b = b + (1.00 - b) * f;
+  }
+  outArr[off] = r; outArr[off + 1] = g; outArr[off + 2] = b;
+}
+
+function makeSunGlyphTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 128, 128);
+  ctx.strokeStyle = 'rgba(255, 248, 224, 0.88)';
+  ctx.fillStyle = 'rgba(255, 248, 224, 0.94)';
+  ctx.lineWidth = 4.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(64, 64, 15, 0, Math.PI * 2);
+  ctx.fill();
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI * 2) / 12;
+    ctx.beginPath();
+    ctx.moveTo(64 + Math.cos(a) * 23, 64 + Math.sin(a) * 23);
+    ctx.lineTo(64 + Math.cos(a) * 35, 64 + Math.sin(a) * 35);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 class WaterTankScene {
-  constructor(shared) {
+  constructor() {
     this.group = new THREE.Group();
     const mob = IS_MOBILE();
-    this.count = mob ? 620 : 1200;
-    this.hx = 2.95;
-    this.hz = 1.28;
-    this.pr = mob ? 0.088 : 0.068;
-    this.viscosity = 0.16;
-    this.colorMode = 'velocity'; // 'velocity' | 'sapphire'
-    this.maxSpeed = 6.2;
-    this.autoWaveTimer = 3.2;
+    this.nx = mob ? 33 : 48;
+    this.ny = mob ? 15 : 18;
+    this.nz = mob ? 6 : 6;
+    this.count = this.nx * this.ny * this.nz; // 5,184 fine spheres desktop / 2,970 mobile!
+
+    this.hx = 3.2;
+    this.hy = 3.4;
+    this.hz = mob ? 0.42 : 0.44;
+    this.hRad = mob ? 0.26 : 0.25;
+    this.pr = mob ? 0.086 : 0.072;
+    this.targetDensity = mob ? 3.8 : 4.2;
+    this.kStiff = 32.0;
+    this.kNear = 68.0;
+    this.viscosity = 0.22;
+    this.waveSpeed = 0.85;
+    this.gravity = 10.8;
+    this.colorMode = 'velocity'; // 'velocity' | 'ocean'
+    this.tankMode = 'waves';     // 'waves' | 'dambreak' | 'pillars'
+    this.tool = 'splash';        // 'splash' | 'orbit'
+    this.maxSpeed = 6.4;
+    this.wavePhase = 0.6;
+    this.pointerActive = false;
+    this.pointerPos = new THREE.Vector3();
+
     this.pillars = [
-      { x: -0.15, z: -0.34, r: 0.30, h: 1.85 },
-      { x: 0.95, z: 0.36, r: 0.36, h: 2.05 },
+      { x: -1.05, z: 0, r: 0.34, h: 2.75 },
+      { x: 1.15, z: 0, r: 0.38, h: 2.95 },
     ];
-    this.hash = new SpatialHash(this.pr * 2.25);
-    this._nbrs = [];
-    this._tmpCol = new THREE.Color();
-    this._sapphire = new THREE.Color(0x289bf0);
-    this._dummy = new THREE.Object3D();
 
-    const floor = new THREE.Mesh(
-      new THREE.CircleGeometry(18, 48),
-      new THREE.MeshStandardMaterial({ color: 0x222b36, map: shared.slateTex, roughness: 0.62, metalness: 0.18, envMapIntensity: 0.25 })
-    );
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    floor.material.userData = { sharedTex: true };
-    this.group.add(floor);
+    const N = this.count;
+    this.px = new Float32Array(N); this.py = new Float32Array(N); this.pz = new Float32Array(N);
+    this.vx = new Float32Array(N); this.vy = new Float32Array(N); this.vz = new Float32Array(N);
+    this.ppx = new Float32Array(N); this.ppy = new Float32Array(N); this.ppz = new Float32Array(N);
+    this.dens = new Float32Array(N); this.ndens = new Float32Array(N);
+    this.ux = new Float32Array(N); this.uy = new Float32Array(N); this.uz = new Float32Array(N);
+    this.dispSpd = new Float32Array(N);
 
-    // Wide tank rail enclosure
-    const topY = 2.65;
-    const corners = [
-      [-this.hx, 0.025, -this.hz], [this.hx, 0.025, -this.hz], [this.hx, 0.025, this.hz], [-this.hx, 0.025, this.hz],
-      [-this.hx, topY, -this.hz], [this.hx, topY, -this.hz], [this.hx, topY, this.hz], [-this.hx, topY, this.hz],
-    ];
-    const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
-    const railMat = new THREE.MeshStandardMaterial({ color: 0xaab4c4, metalness: 0.94, roughness: 0.20 });
-    const railGeo = new THREE.CylinderGeometry(0.026, 0.026, 1, 10);
-    for (const [a, b] of edges) {
-      const va = new THREE.Vector3(...corners[a]), vb = new THREE.Vector3(...corners[b]);
-      const diff = new THREE.Vector3().subVectors(vb, va);
-      const m = new THREE.Mesh(railGeo, railMat);
-      m.position.copy(va).addScaledVector(diff, 0.5);
-      m.scale.set(1, diff.length(), 1);
-      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), diff.clone().normalize());
-      m.castShadow = true;
-      this.group.add(m);
+    const inv = 1 / this.hRad;
+    this.inv = inv;
+    this.gx = Math.ceil((this.hx * 2 + 0.8) * inv) + 4;
+    this.gy = Math.ceil((this.hy + 0.8) * inv) + 4;
+    this.gz = Math.ceil((this.hz * 2 + 0.8) * inv) + 4;
+    this.strideY = this.gz;
+    this.strideX = this.gy * this.gz;
+    this.cellHead = new Int32Array(this.gx * this.gy * this.gz);
+    this.next = new Int32Array(N);
+    this.pCell = new Int32Array(N);
+    this.fwd = [];
+    for (let ox = 0; ox <= 1; ox++) {
+      for (let oy = (ox === 0 ? 0 : -1); oy <= 1; oy++) {
+        for (let oz = (ox === 0 && oy === 0 ? 1 : -1); oz <= 1; oz++) {
+          this.fwd.push(ox * this.strideX + oy * this.strideY + oz);
+        }
+      }
     }
+    this.maxPairs = N * 28;
+    this.pairA = new Int32Array(this.maxPairs);
+    this.pairB = new Int32Array(this.maxPairs);
+    this.pairQ = new Float32Array(this.maxPairs);
+    this.pairR = new Float32Array(this.maxPairs);
+    this.pairDx = new Float32Array(this.maxPairs);
+    this.pairDy = new Float32Array(this.maxPairs);
+    this.pairDz = new Float32Array(this.maxPairs);
 
-    // Twin machined brass deflector pillars
-    const brassMat = new THREE.MeshPhysicalMaterial({ color: 0xe6a64c, metalness: 0.95, roughness: 0.18, clearcoat: 0.35 });
+    // Razor-thin brushed brass aquarium wireframe
+    const edgesPos = new Float32Array([
+      -this.hx, 0, -this.hz,  this.hx, 0, -this.hz,
+       this.hx, 0, -this.hz,  this.hx, 0,  this.hz,
+       this.hx, 0,  this.hz, -this.hx, 0,  this.hz,
+      -this.hx, 0,  this.hz, -this.hx, 0, -this.hz,
+      -this.hx, this.hy, -this.hz,  this.hx, this.hy, -this.hz,
+       this.hx, this.hy, -this.hz,  this.hx, this.hy,  this.hz,
+       this.hx, this.hy,  this.hz, -this.hx, this.hy,  this.hz,
+      -this.hx, this.hy,  this.hz, -this.hx, this.hy, -this.hz,
+      -this.hx, 0, -this.hz, -this.hx, this.hy, -this.hz,
+       this.hx, 0, -this.hz,  this.hx, this.hy, -this.hz,
+       this.hx, 0,  this.hz,  this.hx, this.hy,  this.hz,
+      -this.hx, 0,  this.hz, -this.hx, this.hy,  this.hz,
+    ]);
+    const boxGeo = new THREE.BufferGeometry();
+    boxGeo.setAttribute('position', new THREE.BufferAttribute(edgesPos, 3));
+    this.group.add(new THREE.LineSegments(boxGeo, new THREE.LineBasicMaterial({ color: 0xd8b45c, transparent: true, opacity: 0.62 })));
+
+    // Minimal geometric overhead sun disc indicator
+    const sunSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: makeSunGlyphTexture(), transparent: true, depthWrite: false, opacity: 0.85 })
+    );
+    sunSprite.position.set(0, this.hy - 0.36, -this.hz + 0.08);
+    sunSprite.scale.setScalar(0.56);
+    this.group.add(sunSprite);
+
+    // Optional twin machined brass deflector pillars
+    this.pillarGroup = new THREE.Group();
+    const brassMat = new THREE.MeshPhysicalMaterial({ color: 0xd8b263, metalness: 0.94, roughness: 0.18, clearcoat: 0.35 });
     for (const pil of this.pillars) {
       const m = new THREE.Mesh(new THREE.CylinderGeometry(pil.r, pil.r, pil.h, 32), brassMat);
       m.position.set(pil.x, pil.h * 0.5, pil.z);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      this.group.add(m);
+      this.pillarGroup.add(m);
     }
+    this.pillarGroup.visible = false;
+    this.group.add(this.pillarGroup);
 
-    // High-count InstancedMesh for fine water spheres with per-instance velocity coloring!
-    this.dropMesh = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(this.pr, mob ? 8 : 10, mob ? 6 : 8),
-      new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        roughness: 0.22,
-        metalness: 0.04,
-        envMapIntensity: 0.38,
-      }),
-      this.count
-    );
-    this.dropMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.dropMesh.castShadow = false; // huge FPS win at 1,200 instances!
-    this.dropMesh.receiveShadow = true;
+    // WebGL2 GLSL3 Ray-Sphere Impostor InstancedBufferGeometry (2 tris/droplet!)
+    this.iPosAttr = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3);
+    this.iColAttr = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3);
+    this.iPosAttr.setUsage(THREE.DynamicDrawUsage);
+    this.iColAttr.setUsage(THREE.DynamicDrawUsage);
+
+    const impGeo = new THREE.InstancedBufferGeometry();
+    impGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
+      -1, -1, 0,   1, -1, 0,   1,  1, 0,  -1,  1, 0,
+    ]), 3));
+    impGeo.setIndex([0, 1, 2, 0, 2, 3]);
+    impGeo.setAttribute('iPos', this.iPosAttr);
+    impGeo.setAttribute('iCol', this.iColAttr);
+    impGeo.instanceCount = N;
+
+    this.impMat = new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3,
+      uniforms: {
+        uRadius: { value: this.pr },
+        uLightDir: { value: new THREE.Vector3(0.08, 0.88, 0.46).normalize() },
+      },
+      vertexShader: /* glsl */`
+        in vec3 iPos;
+        in vec3 iCol;
+        uniform float uRadius;
+        out vec2 vUv;
+        out vec3 vCol;
+        out vec3 vViewCenter;
+        out float vProjA;
+        out float vProjB;
+        void main() {
+          vUv = position.xy;
+          vCol = iCol;
+          vProjA = projectionMatrix[2][2];
+          vProjB = projectionMatrix[3][2];
+          vec4 mvCenter = modelViewMatrix * vec4(iPos, 1.0);
+          vViewCenter = mvCenter.xyz;
+          vec4 mvVert = mvCenter + vec4(position.xy * uRadius, 0.0, 0.0);
+          gl_Position = projectionMatrix * mvVert;
+        }
+      `,
+      fragmentShader: /* glsl */`
+        in vec2 vUv;
+        in vec3 vCol;
+        in vec3 vViewCenter;
+        in float vProjA;
+        in float vProjB;
+        uniform float uRadius;
+        uniform vec3 uLightDir;
+        out vec4 fragColor;
+        void main() {
+          float r2 = dot(vUv, vUv);
+          if (r2 > 1.0) discard;
+          float z = sqrt(1.0 - r2);
+          vec3 N = vec3(vUv, z);
+          float surfZ = vViewCenter.z + z * uRadius;
+          float ndcZ = (vProjA * surfZ + vProjB) / max(0.0001, -surfZ);
+          gl_FragDepth = clamp(ndcZ * 0.5 + 0.5, 0.0, 1.0);
+
+          vec3 base = pow(max(vCol, 0.0), vec3(2.2));
+          float diff = max(dot(N, uLightDir), 0.0);
+          float backBounce = max(dot(N, normalize(vec3(-0.3, -0.7, 0.35))), 0.0);
+          vec3 H = normalize(uLightDir + vec3(0.0, 0.0, 1.0));
+          float spec = pow(max(dot(N, H), 0.0), 42.0);
+          float fresnel = pow(1.0 - z, 3.0);
+
+          vec3 col = base * (0.28 + 0.90 * diff + 0.14 * backBounce)
+                   + vec3(1.0, 0.98, 0.92) * (spec * 0.34)
+                   + mix(base, vec3(0.88, 0.95, 1.0), 0.35) * (fresnel * 0.16);
+          col = col / (col + vec3(0.68));
+          col = pow(max(col * 1.22, 0.0), vec3(1.0 / 2.2));
+          fragColor = vec4(col, 1.0);
+        }
+      `,
+      depthTest: true,
+      depthWrite: true,
+    });
+
+    this.dropMesh = new THREE.Mesh(impGeo, this.impMat);
+    this.dropMesh.frustumCulled = false;
     this.group.add(this.dropMesh);
-    this.reset();
+
+    this.avgSpeed = 2.8;
+    this.reset('waves');
   }
 
-  reset() {
-    this.px = new Float32Array(this.count);
-    this.py = new Float32Array(this.count);
-    this.pz = new Float32Array(this.count);
-    this.vx = new Float32Array(this.count);
-    this.vy = new Float32Array(this.count);
-    this.vz = new Float32Array(this.count);
+  setTankMode(mode) {
+    this.tankMode = mode;
+    this.pillarGroup.visible = mode === 'pillars';
+    this.reset(mode);
+  }
 
-    // Tall dam-break column slamming straight across the twin brass pillars
-    const sp = this.pr * 2.15;
-    const colsX = 8;
-    const colsZ = Math.floor((this.hz * 1.85) / sp);
-    let i = 0;
-    let layerY = 0;
-    while (i < this.count) {
-      for (let x = 0; x < colsX && i < this.count; x++) {
-        for (let z = 0; z < colsZ && i < this.count; z++) {
-          this.px[i] = -this.hx + 0.18 + x * sp + (Math.random() - 0.5) * 0.025;
-          this.py[i] = 0.14 + layerY * sp;
-          this.pz[i] = -this.hz + 0.16 + z * sp + (Math.random() - 0.5) * 0.025;
-          this.vx[i] = 2.1 + Math.random() * 1.2;
-          this.vy[i] = -0.2;
-          this.vz[i] = (Math.random() - 0.5) * 0.4;
-          i++;
+  reset(mode = this.tankMode) {
+    this.tankMode = mode;
+    this.pillarGroup.visible = mode === 'pillars';
+    this.wavePhase = 0.6;
+    let idx = 0;
+    const { nx, ny, nz, hx, hz } = this;
+
+    for (let x = 0; x < nx; x++) {
+      const u = x / (nx - 1);
+      for (let y = 0; y < ny; y++) {
+        const v = y / (ny - 1);
+        for (let z = 0; z < nz; z++) {
+          const w = nz > 1 ? z / (nz - 1) : 0.5;
+          if (mode === 'dambreak') {
+            this.px[idx] = -hx + 0.10 + u * (hx * 1.05) + (Math.random() - 0.5) * 0.015;
+            this.py[idx] = 0.08 + v * 2.90 + (Math.random() - 0.5) * 0.015;
+            this.pz[idx] = (w - 0.5) * (hz * 1.88) + (Math.random() - 0.5) * 0.015;
+            this.vx[idx] = 4.2 + Math.random() * 0.8;
+            this.vy[idx] = -0.4;
+          } else {
+            const crest = 1.55 + 0.68 * Math.sin(u * Math.PI * 1.9 - 0.75) + 0.18 * Math.cos(u * Math.PI * 3.8);
+            this.px[idx] = (u - 0.5) * (hx * 1.94) + (Math.random() - 0.5) * 0.01;
+            this.py[idx] = 0.07 + v * crest + (Math.random() - 0.5) * 0.01;
+            this.pz[idx] = (w - 0.5) * (hz * 1.88) + (Math.random() - 0.5) * 0.01;
+            // Smooth coherent curling wave velocity field: calm base, brisk sweeping crest!
+            const surfaceW = 0.25 + 0.75 * v;
+            this.vx[idx] = surfaceW * (2.6 * Math.sin(u * Math.PI * 1.6 - 0.2) + (u < 0.35 ? 1.8 : -0.9));
+            this.vy[idx] = surfaceW * (1.4 * Math.cos(u * Math.PI * 2.0 - 0.5));
+          }
+          this.vz[idx] = (Math.random() - 0.5) * 0.35;
+          this.dispSpd[idx] = Math.hypot(this.vx[idx], this.vy[idx], this.vz[idx]);
+          idx++;
         }
       }
-      layerY++;
     }
-    this.autoWaveTimer = 3.2;
-    this.avgSpeed = 2.2;
     this._sync();
   }
 
   triggerWave() {
+    const dir = Math.sin(this.wavePhase * 1.7) >= 0 ? 1 : -1;
     for (let i = 0; i < this.count; i++) {
-      if (this.px[i] < 0.25) {
-        this.vx[i] += 3.8 + Math.random() * 2.1;
-        this.vy[i] += 3.2 + Math.random() * 1.9;
-      } else {
-        this.vx[i] -= 2.4 + Math.random() * 1.2;
-        this.vy[i] += 1.8 + Math.random() * 1.1;
+      const side = this.px[i] * dir;
+      if (side < -0.25) {
+        this.vx[i] += dir * (4.8 + Math.random() * 2.2);
+        this.vy[i] += 2.6 + Math.random() * 2.0;
+      } else if (side > 1.2) {
+        this.vy[i] += 1.4 + Math.random() * 1.0;
       }
     }
   }
 
-  pourBurst() {
-    const burst = Math.min(260, this.count);
-    for (let i = 0; i < burst; i++) {
-      this.px[i] = -this.hx + 0.3 + Math.random() * 0.7;
-      this.py[i] = 1.95 + Math.random() * 0.55;
-      this.pz[i] = (Math.random() - 0.5) * this.hz * 1.6;
-      this.vx[i] = 5.4 + Math.random() * 2.2; // blazing fast red-hot jet!
-      this.vy[i] = -0.8 + Math.random() * 0.6;
-      this.vz[i] = (Math.random() - 0.5) * 1.1;
+  splashAt(x, y, camera, w, h) {
+    const rc = new THREE.Raycaster();
+    rc.setFromCamera({ x: (x / w) * 2 - 1, y: -(y / h) * 2 + 1 }, camera);
+    const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+    if (rc.ray.intersectPlane(plane, this.pointerPos)) {
+      this.pointerActive = true;
     }
   }
+
+  splashEnd() { this.pointerActive = false; }
 
   step(rawDt) {
-    const dt = Math.min(0.018, rawDt);
-    this.autoWaveTimer -= rawDt;
-    if (this.autoWaveTimer <= 0) {
-      this.autoWaveTimer = 4.2;
-      this.triggerWave();
-    }
+    const dt = Math.min(0.017, Math.max(0.008, rawDt)) * (0.65 + 0.35 * this.waveSpeed);
+    this.wavePhase += dt * (2.1 * this.waveSpeed);
+    const N = this.count;
+    const { hx, hy, hz, hRad, inv, gx, gy, gz, strideX, strideY, fwd, maxPairs } = this;
+    const h2 = hRad * hRad;
+    const visc = this.viscosity;
 
-    const n = this.count;
-    const minD = this.pr * 2.04;
-    const minD2 = minD * minD;
-    const damp = 1 - this.viscosity * 0.032;
+    const paddleOsc = this.tankMode === 'waves' ? Math.sin(this.wavePhase) * 0.28 : 0;
+    const rightWall = this.tankMode === 'waves' ? (hx - 0.24 + paddleOsc) : hx;
+    const leftWall = this.tankMode === 'waves' ? (-hx + 0.24 + Math.sin(this.wavePhase * 0.68) * 0.16) : -hx;
 
-    this.hash.clear();
-    for (let i = 0; i < n; i++) {
-      this.vy[i] -= 13.5 * dt;
-      this.vx[i] *= damp;
-      this.vy[i] *= (1 - this.viscosity * 0.014);
-      this.vz[i] *= damp;
-      this.px[i] += this.vx[i] * dt;
-      this.py[i] += this.vy[i] * dt;
-      this.pz[i] += this.vz[i] * dt;
-      this.hash.insert(i, this.px[i], this.py[i], this.pz[i]);
-    }
+    this.cellHead.fill(-1);
+    this.dens.fill(0);
+    this.ndens.fill(0);
 
-    for (let i = 0; i < n; i++) {
-      this.hash.query(this.px[i], this.py[i], this.pz[i], this._nbrs);
-      for (let k = 0; k < this._nbrs.length; k++) {
-        const j = this._nbrs[k];
-        if (j <= i) continue;
-        const dx = this.px[j] - this.px[i];
-        const dy = this.py[j] - this.py[i];
-        const dz = this.pz[j] - this.pz[i];
-        const d2 = dx * dx + dy * dy + dz * dz;
-        if (d2 > 1e-6 && d2 < minD2) {
+    for (let i = 0; i < N; i++) {
+      this.vy[i] -= this.gravity * dt;
+      if (this.pointerActive) {
+        const dx = this.px[i] - this.pointerPos.x;
+        const dy = this.py[i] - this.pointerPos.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < 1.35 && d2 > 1e-4) {
           const d = Math.sqrt(d2);
-          const nx = dx / d, ny = dy / d, nz = dz / d;
-          const ov = (minD - d) * 0.50;
-          this.px[i] -= nx * ov; this.py[i] -= ny * ov; this.pz[i] -= nz * ov;
-          this.px[j] += nx * ov; this.py[j] += ny * ov; this.pz[j] += nz * ov;
-          const dv = (this.vx[j] - this.vx[i]) * nx + (this.vy[j] - this.vy[i]) * ny + (this.vz[j] - this.vz[i]) * nz;
-          if (dv < 0) {
-            const imp = dv * 0.42;
-            this.vx[i] += imp * nx; this.vy[i] += imp * ny; this.vz[i] += imp * nz;
-            this.vx[j] -= imp * nx; this.vy[j] -= imp * ny; this.vz[j] -= imp * nz;
+          const f = (1 - d / 1.16) * 28.0 * dt;
+          this.vx[i] += (dx / d) * f;
+          this.vy[i] += (dy / d) * f + 12.0 * dt;
+        }
+      }
+      const x = this.px[i] + this.vx[i] * dt;
+      const y = this.py[i] + this.vy[i] * dt;
+      const z = this.pz[i] + this.vz[i] * dt;
+      this.ppx[i] = x; this.ppy[i] = y; this.ppz[i] = z;
+
+      let cx = ((x + hx + 0.4) * inv + 1) | 0; if (cx < 1) cx = 1; else if (cx >= gx - 1) cx = gx - 2;
+      let cy = ((y + 0.4) * inv + 1) | 0; if (cy < 1) cy = 1; else if (cy >= gy - 1) cy = gy - 2;
+      let cz = ((z + hz + 0.4) * inv + 1) | 0; if (cz < 1) cz = 1; else if (cz >= gz - 1) cz = gz - 2;
+      const c = cx * strideX + cy * strideY + cz;
+      this.pCell[i] = c;
+      this.next[i] = this.cellHead[c];
+      this.cellHead[c] = i;
+    }
+
+    let pc = 0;
+    const { ppx, ppy, ppz, dens, ndens, pairA, pairB, pairQ, pairR, pairDx, pairDy, pairDz } = this;
+    for (let i = 0; i < N; i++) {
+      const xi = ppx[i], yi = ppy[i], zi = ppz[i], ci = this.pCell[i];
+      let j = this.next[i];
+      while (j !== -1) {
+        const dx = ppx[j] - xi, dy = ppy[j] - yi, dz = ppz[j] - zi;
+        const r2 = dx * dx + dy * dy + dz * dz;
+        if (r2 < h2 && r2 > 1e-7 && pc < maxPairs) {
+          const r = Math.sqrt(r2), q = 1 - r * inv, q2 = q * q, q3 = q2 * q;
+          dens[i] += q2; dens[j] += q2; ndens[i] += q3; ndens[j] += q3;
+          pairA[pc] = i; pairB[pc] = j; pairQ[pc] = q; pairR[pc] = r;
+          pairDx[pc] = dx; pairDy[pc] = dy; pairDz[pc] = dz; pc++;
+        }
+        j = this.next[j];
+      }
+      for (let f = 0; f < 13; f++) {
+        j = this.cellHead[ci + fwd[f]];
+        while (j !== -1) {
+          const dx = ppx[j] - xi, dy = ppy[j] - yi, dz = ppz[j] - zi;
+          const r2 = dx * dx + dy * dy + dz * dz;
+          if (r2 < h2 && r2 > 1e-7 && pc < maxPairs) {
+            const r = Math.sqrt(r2), q = 1 - r * inv, q2 = q * q, q3 = q2 * q;
+            dens[i] += q2; dens[j] += q2; ndens[i] += q3; ndens[j] += q3;
+            pairA[pc] = i; pairB[pc] = j; pairQ[pc] = q; pairR[pc] = r;
+            pairDx[pc] = dx; pairDy[pc] = dy; pairDz[pc] = dz; pc++;
+          }
+          j = this.next[j];
+        }
+      }
+    }
+
+    this.ux.fill(0); this.uy.fill(0); this.uz.fill(0);
+    const { ux, uy, uz, vx, vy, vz } = this;
+    const dt2 = dt * dt;
+    const rho0 = this.targetDensity, kS = this.kStiff, kN = this.kNear;
+    for (let k = 0; k < pc; k++) {
+      const a = pairA[k], b = pairB[k], q = pairQ[k], r = pairR[k];
+      const dx = pairDx[k], dy = pairDy[k], dz = pairDz[k];
+      const P = kS * ((dens[a] + dens[b]) * 0.5 - rho0);
+      const PN = kN * (ndens[a] + ndens[b]) * 0.5;
+      let disp = dt2 * (P * q + PN * q * q);
+      if (disp > 0.032) disp = 0.032; else if (disp < -0.008) disp = -0.008;
+      const ir = disp / r;
+      const mx = dx * ir, my = dy * ir, mz = dz * ir;
+      ux[a] -= mx; uy[a] -= my; uz[a] -= mz;
+      ux[b] += mx; uy[b] += my; uz[b] += mz;
+
+      // Coherent XSPH + radial viscosity so neighboring liquid moves as silky ribbons, NOT confetti!
+      const xsph = q * q * visc * 0.18;
+      const dvx = vx[b] - vx[a], dvy = vy[b] - vy[a], dvz = vz[b] - vz[a];
+      vx[a] += dvx * xsph; vy[a] += dvy * xsph; vz[a] += dvz * xsph;
+      vx[b] -= dvx * xsph; vy[b] -= dvy * xsph; vz[b] -= dvz * xsph;
+    }
+
+    const usePillars = this.tankMode === 'pillars';
+    for (let i = 0; i < N; i++) {
+      let nxi = ppx[i] + ux[i];
+      let nyi = ppy[i] + uy[i];
+      let nzi = ppz[i] + uz[i];
+      if (nxi < leftWall) nxi = leftWall + 0.008; else if (nxi > rightWall) nxi = rightWall - 0.008;
+      if (nyi < 0.08) nyi = 0.08; else if (nyi > hy - 0.08) nyi = hy - 0.08;
+      if (nzi < -hz) nzi = -hz; else if (nzi > hz) nzi = hz;
+
+      if (usePillars) {
+        for (const pil of this.pillars) {
+          if (nyi > pil.h) continue;
+          const dx = nxi - pil.x, dz = nzi - pil.z;
+          const pd = Math.hypot(dx, dz), rMin = pil.r + 0.09;
+          if (pd < rMin && pd > 1e-4) {
+            nxi = pil.x + (dx / pd) * rMin;
+            nzi = pil.z + (dz / pd) * rMin;
           }
         }
       }
 
-      // Tank boundaries
-      if (this.py[i] < this.pr) { this.py[i] = this.pr; this.vy[i] = Math.abs(this.vy[i]) * 0.25; this.vx[i] *= 0.96; this.vz[i] *= 0.96; }
-      if (this.py[i] > 2.65) { this.py[i] = 2.65; this.vy[i] = -Math.abs(this.vy[i]) * 0.2; }
-      if (this.px[i] < -this.hx + this.pr) { this.px[i] = -this.hx + this.pr; this.vx[i] = Math.abs(this.vx[i]) * 0.55; }
-      if (this.px[i] > this.hx - this.pr) { this.px[i] = this.hx - this.pr; this.vx[i] = -Math.abs(this.vx[i]) * 0.55; }
-      if (this.pz[i] < -this.hz + this.pr) { this.pz[i] = -this.hz + this.pr; this.vz[i] = Math.abs(this.vz[i]) * 0.55; }
-      if (this.pz[i] > this.hz - this.pr) { this.pz[i] = this.hz - this.pr; this.vz[i] = -Math.abs(this.vz[i]) * 0.55; }
-
-      // Twin brass deflector pillars
-      for (const pil of this.pillars) {
-        if (this.py[i] > pil.h) continue;
-        const dx = this.px[i] - pil.x, dz = this.pz[i] - pil.z;
-        const pd = Math.hypot(dx, dz), rMin = pil.r + this.pr;
-        if (pd < rMin && pd > 1e-5) {
-          const nx = dx / pd, nz = dz / pd;
-          this.px[i] = pil.x + nx * rMin;
-          this.pz[i] = pil.z + nz * rMin;
-          const vn = this.vx[i] * nx + this.vz[i] * nz;
-          if (vn < 0) {
-            this.vx[i] -= 1.55 * vn * nx;
-            this.vz[i] -= 1.55 * vn * nz;
-          }
-        }
-      }
+      let nvx = (nxi - this.px[i]) / dt;
+      let nvy = (nyi - this.py[i]) / dt;
+      let nvz = (nzi - this.pz[i]) / dt;
+      const s2 = nvx * nvx + nvy * nvy + nvz * nvz;
+      if (s2 > 56.25) { const sc = 7.5 / Math.sqrt(s2); nvx *= sc; nvy *= sc; nvz *= sc; }
+      this.px[i] = nxi; this.py[i] = nyi; this.pz[i] = nzi;
+      this.vx[i] = nvx * 0.992; this.vy[i] = nvy * 0.992; this.vz[i] = nvz * 0.992;
     }
     this._sync();
   }
 
   _sync() {
+    const posArr = this.iPosAttr.array;
+    const colArr = this.iColAttr.array;
+    const velMode = this.colorMode === 'velocity';
+    const invMax = 1 / this.maxSpeed;
+    const invHy = 1 / this.hy;
     let sumS = 0;
+
     for (let i = 0; i < this.count; i++) {
-      this._dummy.position.set(this.px[i], this.py[i], this.pz[i]);
-      this._dummy.updateMatrix();
-      this.dropMesh.setMatrixAt(i, this._dummy.matrix);
-      const spd = Math.hypot(this.vx[i], this.vy[i], this.vz[i]);
-      sumS += spd;
-      if (this.colorMode === 'velocity') {
-        this.dropMesh.setColorAt(i, velocityToColor(spd, this.maxSpeed, this._tmpCol));
+      const o = i * 3;
+      const y = this.py[i];
+      posArr[o] = this.px[i];
+      posArr[o + 1] = y;
+      posArr[o + 2] = this.pz[i];
+      const rawS = Math.hypot(this.vx[i], this.vy[i], this.vz[i]);
+      const sm = this.dispSpd[i] + (rawS - this.dispSpd[i]) * 0.08;
+      this.dispSpd[i] = sm;
+      sumS += rawS;
+      if (velMode) {
+        // Blend smoothed flow speed with slight height cue so waves always read cleanly cobalt->cyan->gold->red!
+        const velT = (sm - 0.25) * invMax * 1.18;
+        lagueVelocityColor(Math.max(0, Math.min(1, velT * 0.85 + (y * invHy) * 0.16)), colArr, o);
       } else {
-        this.dropMesh.setColorAt(i, this._sapphire);
+        lagueOceanColor(sm * invMax, y * invHy, colArr, o);
       }
     }
     this.avgSpeed = sumS / this.count;
-    this.dropMesh.instanceMatrix.needsUpdate = true;
-    if (this.dropMesh.instanceColor) this.dropMesh.instanceColor.needsUpdate = true;
+    this.iPosAttr.needsUpdate = true;
+    this.iColAttr.needsUpdate = true;
   }
 
   getReadout() {
-    return `${this.count} particles · ${this.avgSpeed.toFixed(1)} m/s avg · ${this.colorMode}`;
+    return IS_MOBILE()
+      ? `${this.count.toLocaleString()} SPH · ${this.avgSpeed.toFixed(1)} m/s`
+      : `${this.count.toLocaleString()} SPH particles · ${this.avgSpeed.toFixed(1)} m/s avg · ${this.colorMode}`;
   }
 
   cameraPreset(aspect = 1.6) {
-    const zoom = aspect < 0.85 ? 1.55 : aspect < 1.15 ? 1.24 : 1.0;
-    return { pos: [4.9 * zoom, 3.2 * zoom, 7.0 * zoom], target: [0.0, 0.9, 0] };
+    const zoom = aspect < 0.85 ? 1.98 : aspect < 1.15 ? 1.38 : 1.0;
+    return { pos: [0.0, 1.95, 6.85 * zoom], target: [0.0, 1.48, 0] };
   }
 }
 
@@ -1321,8 +1588,8 @@ export function createStage(container, options = {}) {
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x07090d);
-  scene.fog = new THREE.FogExp2(0x07090d, 0.036);
+  scene.background = new THREE.Color(0x050608);
+  scene.fog = new THREE.FogExp2(0x050608, 0.028);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -1389,16 +1656,16 @@ export function createStage(container, options = {}) {
     activeSlug = slug;
     if (slug === 'wrecking-ball') {
       active = new WreckingBallScene(shared);
-      scene.background.set(0x090b10); scene.fog.color.set(0x090b10); scene.fog.density = 0.032;
+      scene.background.set(0x050608); scene.fog.color.set(0x050608); scene.fog.density = 0.032;
       controls.maxPolarAngle = Math.PI * 0.49;
     } else if (slug === 'fabric-cut') {
       active = new FabricCutScene(shared);
-      scene.background.set(0x071016); scene.fog.color.set(0x071016); scene.fog.density = 0.032;
+      scene.background.set(0x050608); scene.fog.color.set(0x050608); scene.fog.density = 0.032;
       controls.maxPolarAngle = Math.PI * 0.65;
     } else if (slug === 'water-particles') {
-      active = new WaterTankScene(shared);
-      scene.background.set(0x070d14); scene.fog.color.set(0x070d14); scene.fog.density = 0.032;
-      controls.maxPolarAngle = Math.PI * 0.49;
+      active = new WaterTankScene();
+      scene.background.set(0x030406); scene.fog.color.set(0x030406); scene.fog.density = 0.0;
+      controls.maxPolarAngle = Math.PI * 0.56;
     } else if (slug === 'two-body-orbit') {
       active = new OrbitsScene('two-body');
       scene.background.set(0x040710); scene.fog.color.set(0x040710); scene.fog.density = 0.010;
@@ -1409,7 +1676,7 @@ export function createStage(container, options = {}) {
       controls.maxPolarAngle = Math.PI;
     } else if (slug === 'euler-arnold-4d' && extraData) {
       active = new TesseractScene(extraData);
-      scene.background.set(0x07090e); scene.fog.color.set(0x07090e); scene.fog.density = 0.028;
+      scene.background.set(0x050608); scene.fog.color.set(0x050608); scene.fog.density = 0.028;
       controls.maxPolarAngle = Math.PI;
     }
     if (active) {
@@ -1430,14 +1697,25 @@ export function createStage(container, options = {}) {
 
   function _syncControlMode() {
     const isClothInteract = activeSlug === 'fabric-cut' && active && active.tool !== 'orbit' && !options.heroMode;
-    controls.enabled = !isClothInteract && (options.interactive !== false);
+    const isWaterSplash = activeSlug === 'water-particles' && active && active.tool === 'splash' && !options.heroMode;
+    controls.enabled = !isClothInteract && !isWaterSplash && (options.interactive !== false);
     renderer.domElement.style.cursor =
-      isClothInteract ? (active.tool === 'cut' ? 'crosshair' : 'grab') : (options.interactive === false ? 'default' : 'grab');
+      isClothInteract ? (active.tool === 'cut' ? 'crosshair' : 'grab')
+      : isWaterSplash ? 'crosshair'
+      : (options.interactive === false ? 'default' : 'grab');
   }
 
   const dom = renderer.domElement;
   dom.addEventListener('pointerdown', (e) => {
-    if (activeSlug !== 'fabric-cut' || !active || active.tool === 'orbit' || options.heroMode) return;
+    if (!active || options.heroMode) return;
+    if (activeSlug === 'water-particles' && active.tool === 'splash') {
+      pointerDown = true;
+      const r = dom.getBoundingClientRect();
+      dom.setPointerCapture(e.pointerId);
+      active.splashAt(e.clientX - r.left, e.clientY - r.top, camera, r.width, r.height);
+      return;
+    }
+    if (activeSlug !== 'fabric-cut' || active.tool === 'orbit') return;
     pointerDown = true;
     const r = dom.getBoundingClientRect();
     lastX = e.clientX - r.left; lastY = e.clientY - r.top;
@@ -1446,9 +1724,14 @@ export function createStage(container, options = {}) {
     else if (active.tool === 'grab') active.grabStart(lastX, lastY, camera, r.width, r.height);
   });
   dom.addEventListener('pointermove', (e) => {
-    if (!pointerDown || activeSlug !== 'fabric-cut' || !active) return;
+    if (!pointerDown || !active) return;
     const r = dom.getBoundingClientRect();
     const x = e.clientX - r.left, y = e.clientY - r.top;
+    if (activeSlug === 'water-particles' && active.tool === 'splash') {
+      active.splashAt(x, y, camera, r.width, r.height);
+      return;
+    }
+    if (activeSlug !== 'fabric-cut') return;
     if (active.tool === 'cut') active.cutScreenSegment(lastX, lastY, x, y, camera, r.width, r.height);
     else if (active.tool === 'grab') active.grabMove(x, y, camera, r.width, r.height);
     lastX = x; lastY = y;
@@ -1456,6 +1739,7 @@ export function createStage(container, options = {}) {
   dom.addEventListener('pointerup', () => {
     pointerDown = false;
     if (activeSlug === 'fabric-cut' && active) active.grabEnd();
+    if (activeSlug === 'water-particles' && active) active.splashEnd();
   });
 
   let lastT = performance.now();
@@ -1471,7 +1755,7 @@ export function createStage(container, options = {}) {
     lastT = now;
 
     if (playing) active.step(dt);
-    if (autoOrbit && activeSlug !== 'fabric-cut') {
+    if (autoOrbit && activeSlug !== 'fabric-cut' && activeSlug !== 'water-particles') {
       const a = dt * 0.14;
       const dx = camera.position.x - controls.target.x;
       const dz = camera.position.z - controls.target.z;

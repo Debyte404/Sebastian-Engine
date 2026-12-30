@@ -3,12 +3,12 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Sebastian Engine — Real-Time Physics &amp; 4D Spacetime in Rust</title>
-    <meta name="description" content="Explore Sebastian Engine: a zero-dependency Rust physics engine with real-time 3D wrecking balls, cuttable cloth, sapphire water particles, indefinite symplectic orbits, a Windows .exe launcher, and a Blender 4.0+ add-on.">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c0e12'/%3E%3Cpath d='M10 21c2 2 8 2 10-1s0-5-5-6-6-4-3-6 7-1 9 1' fill='none' stroke='%23e8ab58' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+    <title>sebastian. — First-Principles Physics &amp; 4D Spacetime in Rust</title>
+    <meta name="description" content="Real-time 4,704-particle WebGL2 SPH fluids, 108-brick impacts, 408-joint cuttable cloth, fast three-body slingshots, and a zero-dependency non-Euclidean Rust core with Windows launcher and Blender 4.0+ add-on.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23050608'/%3E%3Crect x='22' y='22' width='6' height='6' fill='%23d9381e'/%3E%3Ctext x='5' y='24' font-family='Georgia,serif' font-style='italic' font-size='22' fill='%23edeae2'%3Es%3C/text%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script type="importmap">
       {
         "imports": {
@@ -20,217 +20,218 @@
     <link rel="stylesheet" href="./styles.css">
   </head>
   <body>
-    <header class="site-header" id="site-header">
-      <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
-      <div class="container header-inner">
-        <a class="brand" href="#top" aria-label="Sebastian Engine home">
-          <svg class="brand-glyph" viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
-            <rect x="2" y="2" width="20" height="20" rx="6" fill="#141820" stroke="rgba(232,171,88,0.45)"/>
-            <path d="M8 15.5c1.5 1.5 6 1.5 7.5-.7s0-3.6-3.8-4.4-4.5-2.8-2.3-4.3 5.2-.8 6.6.7" stroke="#e8ab58" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
-          <span>Sebastian Engine</span>
+    <header class="masthead" id="site-header">
+      <div class="progress-line" id="scroll-progress" aria-hidden="true"></div>
+      <div class="frame masthead-inner">
+        <a class="wordmark" href="#top" aria-label="Sebastian Engine home">
+          sebastian<span class="wordmark-dot">.</span>
         </a>
 
-        <nav class="desktop-nav" aria-label="Primary navigation">
-          <a href="#lab">Interactive lab</a>
+        <nav class="nav-desktop" aria-label="Primary navigation">
+          <a href="#lab">Lab</a>
           <a href="#compare">Compare</a>
-          <a href="#craft">Solvers</a>
-          <a href="#cycles">Renders</a>
+          <a href="#notes">Notes</a>
+          <a href="#plates">Plates</a>
           <a href="#download">Download</a>
           <a href="./tutorial/index.html">Tutorial</a>
         </nav>
 
-        <div class="header-right">
-          <a class="btn btn-primary btn-compact" href="https://github.com/Debyte404/Sebastian-Engine/releases/latest/download/sebastian-launcher.exe">
+        <div class="masthead-actions">
+          <a class="btn-solid btn-sm" href="https://github.com/Debyte404/Sebastian-Engine/releases/latest/download/sebastian-launcher.exe">
             Windows .exe
           </a>
-          <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Open navigation menu">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-              <path d="M4 7h16M4 12h16M4 17h16"/>
-            </svg>
+          <button type="button" class="nav-burger" id="menu-toggle" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle menu">
+            Menu
           </button>
         </div>
       </div>
 
-      <nav class="mobile-drawer" id="mobile-drawer" hidden aria-label="Mobile navigation">
+      <nav class="nav-drawer" id="mobile-drawer" hidden aria-label="Mobile navigation">
         <a href="#lab">Interactive lab</a>
         <a href="#compare">Compare vs industry</a>
-        <a href="#craft">Solvers &amp; features</a>
-        <a href="#cycles">Cycles renders</a>
+        <a href="#notes">Solver notes</a>
+        <a href="#plates">Cycles plates</a>
         <a href="#download">Download &amp; Blender</a>
         <a href="./tutorial/index.html">Tutorial</a>
-        <a class="btn btn-primary" href="https://github.com/Debyte404/Sebastian-Engine/releases/latest/download/sebastian-launcher.exe">
+        <a class="btn-solid" href="https://github.com/Debyte404/Sebastian-Engine/releases/latest/download/sebastian-launcher.exe">
           Download Windows .exe
         </a>
       </nav>
     </header>
 
     <main id="top">
-      <!-- 1. FULL-BLEED OPENING 3D HERO -->
+      <!-- I. FULL-BLEED OPTICAL CHAMBER HERO (LIVE 4,704-PARTICLE SPH FLUID!) -->
       <section class="hero" aria-label="Introduction">
-        <div class="hero-canvas-host" id="hero-stage" aria-label="Interactive real-time 3D physics stage">
-          <img class="webgl-fallback" src="./media/demo-wrecking-ball.png" alt="Steel wrecking ball shattering a 108-brick masonry wall">
+        <div class="hero-stage" id="hero-stage" aria-label="Live interactive physics showcase">
+          <img class="stage-fallback" src="./media/demo-water-particles.png" alt="Dense SPH fluid simulation">
         </div>
-        <div class="hero-scrim" aria-hidden="true"></div>
+        <div class="hero-vignette" aria-hidden="true"></div>
 
-        <div class="container hero-content">
-          <div class="hero-copy">
-            <h1>Physics built from first principles</h1>
-            <p class="hero-lede">
-              108-brick wrecking impacts, 408-joint cuttable cloth, 1,200 velocity-colored liquid particles, and fast three-body slingshots—paired with a zero-dependency Rust core, Windows launcher, and Blender 4.0+ add-on.
-            </p>
-            <div class="hero-actions">
-              <a class="btn btn-primary" href="https://github.com/Debyte404/Sebastian-Engine/releases/latest/download/sebastian-launcher.exe">
-                Download Windows .exe
-              </a>
-              <a class="btn btn-ghost" href="#lab">Open interactive lab</a>
+        <div class="frame hero-overlay">
+          <div class="hero-headline">
+            <h1>Physics from <em>first principles.</em></h1>
+            <div class="hero-meta-row">
+              <p class="hero-sub">
+                A zero-dependency Rust engine pairing 5,184-particle real-time SPH fluids, 108-brick impacts, cuttable cloth, and fast three-body slingshots with non-Euclidean 4D geometry.
+              </p>
+              <div class="hero-ctas">
+                <a class="btn-solid" href="#lab">Open lab</a>
+                <a class="btn-outline" href="https://github.com/Debyte404/Sebastian-Engine/releases/latest/download/sebastian-launcher.exe">Windows .exe</a>
+              </div>
             </div>
           </div>
 
-          <div class="hero-switcher" role="tablist" aria-label="Hero 3D scene">
-            <button type="button" class="hero-tab active" data-hero-scene="wrecking-ball" role="tab" aria-selected="true">Wrecking ball</button>
-            <button type="button" class="hero-tab" data-hero-scene="water-particles" role="tab" aria-selected="false">Water velocity</button>
-            <button type="button" class="hero-tab" data-hero-scene="fabric-cut" role="tab" aria-selected="false">Fabric cut</button>
-            <button type="button" class="hero-tab" data-hero-scene="three-body" role="tab" aria-selected="false">Three-body slingshot</button>
-            <button type="button" class="hero-tab" data-hero-scene="two-body-orbit" role="tab" aria-selected="false">Two-body</button>
+          <div class="hero-rail" role="tablist" aria-label="Switch hero simulation">
+            <button type="button" class="rail-tab active" data-hero-scene="water-particles" role="tab" aria-selected="true">SPH Fluid</button>
+            <button type="button" class="rail-tab" data-hero-scene="wrecking-ball" role="tab" aria-selected="false">Wrecking Wall</button>
+            <button type="button" class="rail-tab" data-hero-scene="fabric-cut" role="tab" aria-selected="false">Cloth Cut</button>
+            <button type="button" class="rail-tab" data-hero-scene="three-body" role="tab" aria-selected="false">Three-Body</button>
+            <button type="button" class="rail-tab" data-hero-scene="two-body-orbit" role="tab" aria-selected="false">Binary Orbit</button>
           </div>
         </div>
       </section>
 
-      <!-- 2. MEASURED PRECISION & SCALE STRIP -->
-      <section class="stats-band" aria-label="Verified core metrics and live scene scale">
-        <div class="container stats-grid">
-          <div class="stat-item">
-            <span class="stat-num" id="stat-water">1,200</span>
-            <span class="stat-label">Velocity-mapped fluid particles in the live tank</span>
+      <!-- II. ARCHIVAL PAPER SPECIFICATION INDEX -->
+      <section class="band-paper spec-strip" aria-label="Verified core specifications">
+        <div class="frame spec-grid">
+          <div class="spec-cell">
+            <span class="spec-val" id="stat-water">5,184</span>
+            <span class="spec-key">SPH fluid particles (WebGL2 impostors)</span>
           </div>
-          <div class="stat-item">
-            <span class="stat-num">108</span>
-            <span class="stat-label">Beveled masonry bricks in the wrecking wall</span>
+          <div class="spec-cell">
+            <span class="spec-val">108</span>
+            <span class="spec-key">Beveled masonry bricks per impact</span>
           </div>
-          <div class="stat-item">
-            <span class="stat-num" id="stat-schlaefli">8.327e-17</span>
-            <span class="stat-label">Dual-AD Schläfli residual on curved simplices</span>
+          <div class="spec-cell">
+            <span class="spec-val">408</span>
+            <span class="spec-key">Cuttable cloth joints &amp; 1,500+ springs</span>
           </div>
-          <div class="stat-item">
-            <span class="stat-num">0</span>
-            <span class="stat-label">External dependencies in math &amp; physics crates</span>
+          <div class="spec-cell">
+            <span class="spec-val">0</span>
+            <span class="spec-key">External crates in math &amp; physics core</span>
           </div>
         </div>
       </section>
 
-      <!-- 3. DEDICATED INTERACTIVE 3D LAB WORKBENCH -->
-      <section class="section" id="lab">
-        <div class="container">
-          <div class="section-intro">
-            <h2>Interactive physics lab</h2>
-            <p>High-resolution simulations running live at 60 fps in WebGL. Toggle CFD velocity colors in the fluid tank, slice across 1,500+ cloth springs, smash a 108-brick wall, or watch a tight three-body encounter catapult within ~1.4 seconds.</p>
+      <!-- III. FULL-WIDTH CINEMA PHYSICS WORKBENCH (DARK CHAMBER) -->
+      <section class="band-dark section-pad" id="lab">
+        <div class="frame">
+          <div class="head-split">
+            <h2>Live physics <em>workbench.</em></h2>
+            <p class="head-note">
+              Click or drag straight through the water to splash, sever cloth threads with a swipe, smash the 108-brick wall, or watch three-body slingshots catapult within ~1.4 seconds.
+            </p>
           </div>
 
-          <div class="lab-shell" id="lab-shell">
-            <div class="lab-tabs-wrap">
-              <div class="lab-tabs" id="lab-tabs" role="tablist" aria-label="Choose simulation">
-                <button type="button" class="lab-tab active" data-lab-scene="water-particles" role="tab" aria-selected="true">Water liquid</button>
-                <button type="button" class="lab-tab" data-lab-scene="wrecking-ball" role="tab" aria-selected="false">Wrecking ball</button>
-                <button type="button" class="lab-tab" data-lab-scene="fabric-cut" role="tab" aria-selected="false">Fabric cut</button>
-                <button type="button" class="lab-tab" data-lab-scene="three-body" role="tab" aria-selected="false">Three-body</button>
-                <button type="button" class="lab-tab" data-lab-scene="two-body-orbit" role="tab" aria-selected="false">Two-body orbit</button>
-                <button type="button" class="lab-tab" data-lab-scene="euler-arnold-4d" role="tab" aria-selected="false">4D tesseract</button>
+          <div class="bench" id="lab-shell">
+            <div class="bench-tabs-wrap">
+              <div class="bench-tabs" id="lab-tabs" role="tablist" aria-label="Choose simulation">
+                <button type="button" class="bench-tab active" data-lab-scene="water-particles" role="tab" aria-selected="true">Water SPH</button>
+                <button type="button" class="bench-tab" data-lab-scene="wrecking-ball" role="tab" aria-selected="false">Wrecking Ball</button>
+                <button type="button" class="bench-tab" data-lab-scene="fabric-cut" role="tab" aria-selected="false">Fabric Cut</button>
+                <button type="button" class="bench-tab" data-lab-scene="three-body" role="tab" aria-selected="false">Three-Body</button>
+                <button type="button" class="bench-tab" data-lab-scene="two-body-orbit" role="tab" aria-selected="false">Two-Body Orbit</button>
+                <button type="button" class="bench-tab" data-lab-scene="euler-arnold-4d" role="tab" aria-selected="false">4D Tesseract</button>
               </div>
             </div>
 
-            <div class="lab-workspace">
-              <div class="lab-viewport-wrap" id="lab-viewport-wrap">
-                <div class="lab-canvas-host" id="lab-stage" aria-label="Interactive physics simulation canvas"></div>
-                <div class="viewport-overlay-top">
-                  <span class="live-readout" id="lab-readout">Initializing 3D engine…</span>
-                  <div class="viewport-overlay-btns">
-                    <button type="button" class="icon-btn" id="lab-play-btn" aria-label="Pause simulation">Pause</button>
-                    <button type="button" class="icon-btn" id="lab-expand-btn" aria-label="Expand simulation fullscreen">Expand</button>
+            <div class="bench-frame" id="lab-workspace">
+              <div class="bench-viewport" id="lab-viewport-wrap">
+                <div class="bench-canvas" id="lab-stage" aria-label="Interactive physics canvas"></div>
+                <div class="bench-hud-top">
+                  <span class="mono-readout" id="lab-readout">Booting solver…</span>
+                  <div class="bench-hud-btns">
+                    <button type="button" class="hud-btn" id="lab-play-btn" aria-label="Pause simulation">Pause</button>
+                    <button type="button" class="hud-btn" id="lab-expand-btn" aria-label="Fullscreen workbench">Fullscreen</button>
                   </div>
                 </div>
-                <div class="viewport-overlay-bottom" id="lab-hint">Drag to orbit · Scroll to zoom</div>
+                <div class="bench-hud-bottom" id="lab-hint">Drag through water to splash</div>
               </div>
 
-              <aside class="lab-sidebar" aria-label="Simulation controls">
-                <div class="lab-desc">
-                  <h3 id="lab-title">Water particle liquid</h3>
-                  <p id="lab-copy">1,200 fine spheres colliding dynamically inside a wide steel-rail tank around twin machined brass deflector pillars. Speed maps live from deep blue (calm) through cyan and amber to red (fast jets).</p>
+              <!-- Slim full-width hardware console strip (zero side overlap on any screen!) -->
+              <div class="console-strip" aria-label="Simulation controls">
+                <div class="console-info">
+                  <h3 id="lab-title">Water SPH fluid tank</h3>
+                  <p id="lab-copy">5,184 particles driven by pair-cached 3D Double-Density SPH and rendered as analytic WebGL2 ray-sphere impostors with sun specular and depth occlusion.</p>
                 </div>
-                <div class="lab-controls" id="lab-controls"></div>
-              </aside>
+                <div class="console-controls" id="lab-controls"></div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 4. PLAIN-ENGLISH INDUSTRY STANDARDS COMPARISON -->
-      <section class="section section-surface" id="compare">
-        <div class="container">
-          <div class="section-intro">
-            <h2>How Sebastian compares to industry standards</h2>
-            <p>Most people hear "4D physics" and picture unreadable equations. Here is the plain-English difference between classic engines—Newton, MuJoCo, Houdini, Blender—and Sebastian Engine, starting with space itself.</p>
+      <!-- IV. ARCHIVAL PAPER MONOGRAPH — CURVATURE & INDUSTRY COMPARISON -->
+      <section class="band-paper section-pad" id="compare">
+        <div class="frame">
+          <div class="head-split">
+            <h2>Beyond flat <em>three-dimensional</em> space.</h2>
+            <p class="head-note">
+              "4D physics" sounds abstract until you see it drawn. Below is a plain-English comparison between Sebastian Engine and the tools robotics, VFX, and game teams rely on daily.
+            </p>
           </div>
 
-          <!-- Interactive Space Curvature Dial -->
-          <div class="curvature-card reveal" id="curvature-card">
-            <div class="curvature-head">
+          <!-- Interactive Ink-on-Paper Curvature Plotter -->
+          <div class="plotter reveal">
+            <div class="plotter-bar">
               <div>
-                <h3>One number bends the rules of space</h3>
-                <p id="curv-explainer">Standard engines hard-code flat 3D space (σ = 0): two parallel lines launched side by side never meet and never drift apart. Sebastian lets one scalar switch space live between hyperbolic, flat, and spherical.</p>
+                <div class="plotter-label">Interactive figure — geodesic deviation</div>
+                <p class="plotter-copy" id="curv-explainer">
+                  Every standard engine locks you into flat 3D space (σ = 0): two identical parallel launches stay equidistant forever. One scalar in Sebastian bends the rules of space live.
+                </p>
               </div>
-              <div class="curv-toggle" role="tablist" aria-label="Space curvature mode">
-                <button type="button" class="curv-btn" data-curvature="-1" role="tab" aria-selected="false">Hyperbolic (−1)</button>
-                <button type="button" class="curv-btn active" data-curvature="0" role="tab" aria-selected="true">Flat / Standard (0)</button>
-                <button type="button" class="curv-btn" data-curvature="1" role="tab" aria-selected="false">Spherical (+1)</button>
+              <div class="curv-switch" role="tablist" aria-label="Space curvature">
+                <button type="button" class="curv-opt" data-curvature="-1" role="tab" aria-selected="false">Hyperbolic −1</button>
+                <button type="button" class="curv-opt active" data-curvature="0" role="tab" aria-selected="true">Flat / Std 0</button>
+                <button type="button" class="curv-opt" data-curvature="1" role="tab" aria-selected="false">Spherical +1</button>
               </div>
             </div>
-            <div class="curvature-canvas-wrap">
-              <canvas id="curvature-canvas" aria-label="Interactive comparison of hyperbolic, flat Euclidean, and spherical space grids with two parallel trajectories"></canvas>
-              <div class="curvature-legend">
-                <span class="leg-chip"><i class="leg-dot leg-gold"></i>Parallel paths launched identically</span>
-                <span class="leg-chip"><i class="leg-dot leg-blue"></i>Geodesic grid lines</span>
-                <span class="leg-tag" id="curv-tag">Parallel paths stay equidistant</span>
-              </div>
+            <div class="plotter-stage">
+              <canvas id="curvature-canvas" aria-label="Ink-on-paper geodesic grid comparing hyperbolic, flat Euclidean, and spherical curvature"></canvas>
+            </div>
+            <div class="plotter-foot">
+              <span class="pf-item"><i class="pf-line pf-red"></i>Two parallel launches</span>
+              <span class="pf-item"><i class="pf-line pf-ink"></i>Space grid lines</span>
+              <span class="pf-status" id="curv-tag">Equidistant forever</span>
             </div>
           </div>
 
-          <!-- 4 Plain-English Architectural Contrasts -->
-          <div class="contrast-grid">
-            <article class="contrast-card reveal">
-              <div class="contrast-label">Space &amp; rotations</div>
-              <p class="contrast-std"><strong>Industry standard:</strong> Flat 3D space using Euler angles or 3D quaternions—great for games and robotics, locked to one geometry.</p>
-              <p class="contrast-seb"><strong>Sebastian:</strong> One 4D algebra covering hyperbolic, flat, and spherical space, with 10-DOF double rotations that never hit gimbal lock.</p>
+          <!-- 4 Editorial Contrast Columns -->
+          <div class="contrast-strip">
+            <article class="c-col reveal">
+              <h4>Space &amp; rotations</h4>
+              <p class="c-std"><span>Standard:</span> Fixed flat 3D space with Euler angles or 3D quaternions.</p>
+              <p class="c-seb"><span>Sebastian:</span> One 4D algebra spanning hyperbolic, flat, and spherical space with gimbal-free double rotations.</p>
             </article>
-            <article class="contrast-card reveal">
-              <div class="contrast-label">Shapes &amp; collisions</div>
-              <p class="contrast-std"><strong>Industry standard:</strong> Vertices tracked in global X, Y, Z coordinates; engines detect overlaps after objects drift inside each other.</p>
-              <p class="contrast-seb"><strong>Sebastian:</strong> Simplices defined directly from squared edge lengths, measuring curvature and volume from intrinsic shape alone.</p>
+            <article class="c-col reveal">
+              <h4>Shapes &amp; collisions</h4>
+              <p class="c-std"><span>Standard:</span> Global X, Y, Z vertex positions checked for overlaps after motion.</p>
+              <p class="c-seb"><span>Sebastian:</span> Coordinate-free 4-simplices measured purely from squared edge lengths.</p>
             </article>
-            <article class="contrast-card reveal">
-              <div class="contrast-label">Energy &amp; friction</div>
-              <p class="contrast-std"><strong>Industry standard:</strong> Fast Euler or XPBD stepping with ad-hoc velocity multipliers to keep stacks and cloth from exploding.</p>
-              <p class="contrast-seb"><strong>Sebastian:</strong> Symplectic Yoshida orbits for endless loops plus Herglotz contact mechanics for physically principled damping.</p>
+            <article class="c-col reveal">
+              <h4>Energy &amp; friction</h4>
+              <p class="c-std"><span>Standard:</span> Fast Euler or XPBD stepping with tuned damping multipliers.</p>
+              <p class="c-seb"><span>Sebastian:</span> 4th-order symplectic Yoshida orbits and Herglotz contact variational damping.</p>
             </article>
-            <article class="contrast-card reveal">
-              <div class="contrast-label">Number precision</div>
-              <p class="contrast-std"><strong>Industry standard:</strong> Fixed IEEE <code>f32</code> or <code>f64</code> floats—blazing fast on GPUs, but silent rounding errors accumulate over time.</p>
-              <p class="contrast-seb"><strong>Sebastian:</strong> Generic scalar core swapping <code>f64</code>, outward-rounded intervals, dual autodiff, fixed-point, and exact rationals.</p>
+            <article class="c-col reveal">
+              <h4>Number precision</h4>
+              <p class="c-std"><span>Standard:</span> Fixed IEEE <code>f32</code> or <code>f64</code> floats with silent rounding drift.</p>
+              <p class="c-seb"><span>Sebastian:</span> Swappable <code>f64</code>, outward intervals, dual autodiff, fixed Q32.32, and exact rationals.</p>
             </article>
           </div>
 
-          <!-- Honest Industry Standards Comparison Matrix -->
-          <div class="matrix-block reveal">
-            <div class="matrix-head">
-              <h3>Side-by-side with industry standards</h3>
-              <p>Architectural facts only—no synthetic benchmarks. Every engine below excels at its own job.</p>
+          <!-- Typographic Horizontal-Rule Industry Standards Matrix -->
+          <div class="matrix-section reveal">
+            <div class="matrix-top">
+              <h3>Against industry standards.</h3>
+              <p>Honest architectural facts only—no synthetic benchmarks. Every engine below leads in its own domain.</p>
             </div>
-            <div class="compare-table-wrap">
-              <table class="compare-table">
+            <div class="spec-table-wrap">
+              <table class="spec-table">
                 <thead>
                   <tr>
                     <th scope="col">Dimension</th>
-                    <th scope="col" class="col-seb">Sebastian Engine</th>
+                    <th scope="col" class="th-seb">Sebastian Engine</th>
                     <th scope="col">NVIDIA Newton / PhysX</th>
                     <th scope="col">MuJoCo</th>
                     <th scope="col">Houdini (Vellum / RBD)</th>
@@ -239,195 +240,193 @@
                 </thead>
                 <tbody>
                   <tr>
-                    <th scope="row">Language &amp; core deps</th>
-                    <td class="col-seb" data-label="Sebastian Engine">Pure Rust, 0 external deps, <code>unsafe</code> forbidden</td>
-                    <td data-label="NVIDIA Newton / PhysX">Python / Warp / C++ &amp; CUDA GPU stack</td>
-                    <td data-label="MuJoCo">C / C++ library with Python &amp; MJX backends</td>
-                    <td data-label="Houdini (Vellum / RBD)">Proprietary C++ / OpenCL / VEX suite</td>
-                    <td data-label="Blender (Bullet / Mantaflow)">C / C++ integrating Bullet &amp; Mantaflow</td>
+                    <th scope="row">Stack &amp; deps</th>
+                    <td class="td-seb" data-label="Sebastian Engine">Pure Rust, 0 external deps, <code>unsafe</code> forbidden</td>
+                    <td data-label="NVIDIA Newton / PhysX">Python / Warp / C++ &amp; CUDA GPU</td>
+                    <td data-label="MuJoCo">C / C++ library + Python / MJX</td>
+                    <td data-label="Houdini">Proprietary C++ / OpenCL / VEX</td>
+                    <td data-label="Blender">C / C++ wrapping Bullet &amp; Mantaflow</td>
                   </tr>
                   <tr>
                     <th scope="row">Space geometry</th>
-                    <td class="col-seb" data-label="Sebastian Engine">Hyperbolic, Flat 3D &amp; Spherical (one scalar σ)</td>
+                    <td class="td-seb" data-label="Sebastian Engine">Hyperbolic, Flat 3D &amp; Spherical (scalar σ)</td>
                     <td data-label="NVIDIA Newton / PhysX">Flat Euclidean 3D</td>
                     <td data-label="MuJoCo">Flat Euclidean 3D</td>
-                    <td data-label="Houdini (Vellum / RBD)">Flat Euclidean 3D</td>
-                    <td data-label="Blender (Bullet / Mantaflow)">Flat Euclidean 3D</td>
+                    <td data-label="Houdini">Flat Euclidean 3D</td>
+                    <td data-label="Blender">Flat Euclidean 3D</td>
                   </tr>
                   <tr>
                     <th scope="row">Rotation model</th>
-                    <td class="col-seb" data-label="Sebastian Engine">4D <code>Motor4</code> double rotations (6 planes)</td>
+                    <td class="td-seb" data-label="Sebastian Engine">4D <code>Motor4</code> double rotations (6 planes)</td>
                     <td data-label="NVIDIA Newton / PhysX">3D quaternions &amp; rigid frames</td>
-                    <td data-label="MuJoCo">3D generalized coordinates &amp; quaternions</td>
-                    <td data-label="Houdini (Vellum / RBD)">3D quaternions &amp; packed transforms</td>
-                    <td data-label="Blender (Bullet / Mantaflow)">3D quaternions / Euler transforms</td>
+                    <td data-label="MuJoCo">3D generalized coordinates</td>
+                    <td data-label="Houdini">3D quaternions &amp; packed transforms</td>
+                    <td data-label="Blender">3D quaternions / Euler transforms</td>
                   </tr>
                   <tr>
-                    <th scope="row">Numeric precision</th>
-                    <td class="col-seb" data-label="Sebastian Engine"><code>f64</code>, Interval, Dual-AD, Fixed Q32.32, Rational</td>
-                    <td data-label="NVIDIA Newton / PhysX"><code>f32</code> GPU-accelerated (optional <code>f64</code>)</td>
-                    <td data-label="MuJoCo"><code>f64</code> CPU (<code>f32</code> in MJX GPU)</td>
-                    <td data-label="Houdini (Vellum / RBD)"><code>f32</code> / <code>f64</code> configurable per node</td>
-                    <td data-label="Blender (Bullet / Mantaflow)"><code>f32</code> / <code>f64</code> depending on solver</td>
+                    <th scope="row">Numeric types</th>
+                    <td class="td-seb" data-label="Sebastian Engine"><code>f64</code>, Interval, Dual-AD, Fixed, Rational</td>
+                    <td data-label="NVIDIA Newton / PhysX"><code>f32</code> GPU (optional <code>f64</code>)</td>
+                    <td data-label="MuJoCo"><code>f64</code> CPU (<code>f32</code> in MJX)</td>
+                    <td data-label="Houdini"><code>f32</code> / <code>f64</code> per node</td>
+                    <td data-label="Blender"><code>f32</code> / <code>f64</code> per solver</td>
                   </tr>
                   <tr>
-                    <th scope="row">Primary solvers</th>
-                    <td class="col-seb" data-label="Sebastian Engine">GA4, Regge 4-simplices, Herglotz, Yoshida orbits, rigid, cloth, fluid</td>
-                    <td data-label="NVIDIA Newton / PhysX">Articulated bodies, XPBD, MPM, differentiable robotics</td>
-                    <td data-label="MuJoCo">Multi-joint dynamics, tendon &amp; contact optimization</td>
-                    <td data-label="Houdini (Vellum / RBD)">Production RBD destruction, Vellum cloth/grains, FLIP fluids</td>
-                    <td data-label="Blender (Bullet / Mantaflow)">Rigid bodies, cloth, soft bodies, smoke &amp; FLIP water</td>
+                    <th scope="row">Built-in solvers</th>
+                    <td class="td-seb" data-label="Sebastian Engine">GA4, Regge simplices, Herglotz, Yoshida, SPH, cloth, rigid</td>
+                    <td data-label="NVIDIA Newton / PhysX">Articulated bodies, XPBD, MPM, diff. robotics</td>
+                    <td data-label="MuJoCo">Multi-joint dynamics &amp; contact optimization</td>
+                    <td data-label="Houdini">Production RBD, Vellum cloth/grains, FLIP</td>
+                    <td data-label="Blender">Rigid bodies, cloth, soft bodies, Mantaflow</td>
                   </tr>
                   <tr>
-                    <th scope="row">Best suited for</th>
-                    <td class="col-seb" data-label="Sebastian Engine">Geometry experiments, exact numerics, learning &amp; portable demos</td>
-                    <td data-label="NVIDIA Newton / PhysX">GPU-scale robot learning &amp; sim-to-real pipelines</td>
-                    <td data-label="MuJoCo">Biomechanics, RL control &amp; optimal contact research</td>
-                    <td data-label="Houdini (Vellum / RBD)">Feature-film VFX, massive hero destruction &amp; water sims</td>
-                    <td data-label="Blender (Bullet / Mantaflow)">Open-source artist layouts, animation &amp; Cycles rendering</td>
+                    <th scope="row">Sweet spot</th>
+                    <td class="td-seb" data-label="Sebastian Engine">Non-Euclidean experiments, exact math &amp; open learning</td>
+                    <td data-label="NVIDIA Newton / PhysX">GPU-scale robot learning &amp; sim-to-real</td>
+                    <td data-label="MuJoCo">Biomechanics &amp; RL optimal control</td>
+                    <td data-label="Houdini">Feature-film VFX &amp; large hero destruction</td>
+                    <td data-label="Blender">Open-source layout, animation &amp; Cycles</td>
                   </tr>
                 </tbody>
               </table>
             </div>
-            <p class="matrix-footnote">Honest scope: Sebastian is an open experimental engine built for clean math, non-Euclidean geometry, and transparent code—not a replacement for GPU robotics fleets in Newton or Hollywood VFX pipelines in Houdini. Core verification snapshot: <span id="stat-scenes">7</span> exported scenes · <span id="stat-casimir">0.00</span> Casimir drift.</p>
+            <p class="matrix-note">
+              Scope: Sebastian is an independent research engine—not a replacement for GPU robotics fleets in Newton or film VFX suites in Houdini. Verified core snapshot: <span id="stat-scenes">7</span> exported scenes · <span id="stat-schlaefli">8.327e-17</span> Schläfli residual · <span id="stat-casimir">0.00</span> Casimir drift.
+            </p>
           </div>
         </div>
       </section>
 
-      <!-- 5. FEATURE BREAKDOWN (ALTERNATING EDITORIAL ROWS) -->
-      <section class="section" id="craft">
-        <div class="container">
-          <div class="section-intro">
-            <h2>Engineered for clarity and resolution</h2>
-            <p>Every classic demo stresses higher object counts, tighter collisions, and unmistakable visual feedback.</p>
+      <!-- V. DARKROOM SOLVER NOTES -->
+      <section class="band-dark section-pad" id="notes">
+        <div class="frame">
+          <div class="head-split">
+            <h2>Inside the <em>solvers.</em></h2>
+            <p class="head-note">Raw stills and direct laboratory links to every classic benchmark rebuilt at high particle and collision density.</p>
           </div>
 
-          <article class="feature-row">
-            <div class="feature-copy">
-              <h3>Velocity-mapped liquid physics</h3>
-              <p>1,200 fine droplets run through an O(n) spatial hash inside a wide tank with twin brass deflector pillars. Switch instantly between classic CFD velocity coloring—indigo calm to red high-speed jets—and pure sapphire.</p>
-              <button type="button" class="text-cta" data-jump-scene="water-particles">Inspect velocity water tank</button>
+          <article class="plate-row reveal">
+            <div class="plate-img">
+              <img src="./media/demo-water-particles.png" alt="Cycles study of high-density liquid spheres around a brass column" loading="lazy">
             </div>
-            <div class="feature-media">
-              <img src="./media/demo-water-particles.png" alt="Path-traced Blender Cycles render of dense water particles flowing around a brass deflector pillar" loading="lazy">
-            </div>
-          </article>
-
-          <article class="feature-row reverse">
-            <div class="feature-copy">
-              <h3>108-brick impacts &amp; slow-motion beats</h3>
-              <p>A 90 kg chrome wrecking ball swings fast off a wide steel gantry straight through a 12×9 beveled masonry wall, firing 90 impact sparks and dipping automatically into slow-motion right on collision.</p>
-              <button type="button" class="text-cta" data-jump-scene="wrecking-ball">Smash the 108-brick wall</button>
-            </div>
-            <div class="feature-media">
-              <img src="./media/demo-wrecking-ball.png" alt="Path-traced Blender Cycles render of a chrome wrecking ball breaking through a brick wall" loading="lazy">
+            <div class="plate-text">
+              <h3>Pair-cached 3D SPH fluid</h3>
+              <p>5,184 particles run Double-Density Relaxation using flat typed arrays and 14-cell symmetric pair caching—zero heap allocations per frame. A custom WebGL2 GLSL3 impostor shader renders every sphere at infinite resolution with true per-pixel depth.</p>
+              <button type="button" class="link-arrow" data-jump-scene="water-particles">Launch fluid tank →</button>
             </div>
           </article>
 
-          <article class="feature-row">
-            <div class="feature-copy">
-              <h3>408-joint cloth you can slice anywhere</h3>
-              <p>A 24×17 high-resolution mass-spring sheet renders teal shaded panels, crisp white structural and shear springs, and red joints. Exact segment intersection ensures fast pointer or touch swipes never miss a thread.</p>
-              <button type="button" class="text-cta" data-jump-scene="fabric-cut">Slice cloth live</button>
+          <article class="plate-row flip reveal">
+            <div class="plate-img">
+              <img src="./media/demo-wrecking-ball.png" alt="Chrome wrecking ball shattering a masonry wall" loading="lazy">
             </div>
-            <div class="feature-media">
-              <img src="./media/demo-fabric-cut.png" alt="Blender Cycles render of teal cloth with white structural springs and red joint nodes being cut" loading="lazy">
+            <div class="plate-text">
+              <h3>108-brick momentum collapse</h3>
+              <p>A 90 kg steel ball swings off an 8.8m gantry straight through a 12×9 beveled brick wall, triggering 90 sparks and an automatic slow-motion dip right on impact so every secondary brick spin reads cleanly.</p>
+              <button type="button" class="link-arrow" data-jump-scene="wrecking-ball">Launch wrecking ball →</button>
             </div>
           </article>
 
-          <article class="feature-row reverse">
-            <div class="feature-copy">
-              <h3>Fast three-body slingshots</h3>
-              <p>Tuned initial conditions dive three gravitational bodies straight into a close triple pinch and dramatic catapult throw within ~1.4 seconds—integrated with 4th-order symplectic Yoshida steps for crisp energy tracking.</p>
-              <button type="button" class="text-cta" data-jump-scene="three-body">Watch the 1.4s slingshot</button>
+          <article class="plate-row reveal">
+            <div class="plate-img">
+              <img src="./media/demo-fabric-cut.png" alt="Teal woven cloth with structural springs and red joints" loading="lazy">
             </div>
-            <div class="feature-media">
-              <img src="./media/demo-three-body.png" alt="Three luminous celestial bodies tracing a chaotic gravitational slingshot braid" loading="lazy">
+            <div class="plate-text">
+              <h3>408-joint live cloth tearing</h3>
+              <p>A 24×17 mass-spring sheet renders shaded teal panels with structural and shear reinforcement. Exact line-segment intersection ensures rapid touch or mouse swipes sever threads cleanly with zero tunneling.</p>
+              <button type="button" class="link-arrow" data-jump-scene="fabric-cut">Launch cloth cut →</button>
+            </div>
+          </article>
+
+          <article class="plate-row flip reveal">
+            <div class="plate-img">
+              <img src="./media/demo-three-body.png" alt="Three-body gravitational slingshot trails" loading="lazy">
+            </div>
+            <div class="plate-text">
+              <h3>1.4-second three-body slingshot</h3>
+              <p>Tuned asymmetric masses dive straight into a tight gravitational pinch (<code>min = 0.11</code>) and catapult outward around ~1.13–1.4 seconds, integrated with 12-substep 4th-order symplectic Yoshida steps.</p>
+              <button type="button" class="link-arrow" data-jump-scene="three-body">Launch slingshot →</button>
             </div>
           </article>
         </div>
       </section>
 
-      <!-- 6. HIGH-RES BLENDER CYCLES GALLERY -->
-      <section class="section section-surface" id="cycles">
-        <div class="container">
-          <div class="section-intro">
-            <h2>Path-traced in Blender Cycles</h2>
-            <p>Full-resolution studio stills generated directly from Sebastian Engine exports via the bundled Blender 4.0+ add-on. Click any plate to inspect it full-frame or use arrow keys to browse.</p>
+      <!-- VI. ARCHIVAL PAPER CONTACT SHEET (BLENDER CYCLES PLATES) -->
+      <section class="band-paper section-pad" id="plates">
+        <div class="frame">
+          <div class="head-split">
+            <h2>Blender Cycles <em>plates.</em></h2>
+            <p class="head-note">Path-traced directly from Rust JSON exports using the bundled Blender 4.0+ add-on. Click any plate to inspect full-frame with arrow keys or swipe.</p>
           </div>
 
-          <div class="gallery-grid" id="cycles-gallery">
-            <button type="button" class="gallery-item gallery-wide" data-lightbox="./media/hero-euler-arnold.png" data-caption="4D Euler–Arnold tumbling tesseract rotating across all six so(4) planes with conserved Casimirs.">
-              <img src="./media/hero-euler-arnold.png" alt="Blender Cycles render of a 4D Euler-Arnold tumbling tesseract" loading="lazy">
-              <span class="gallery-caption">4D Euler–Arnold tesseract</span>
+          <div class="contact-sheet">
+            <button type="button" class="sheet-item sheet-lead reveal" data-lightbox="./media/hero-euler-arnold.png" data-caption="Plate I — 4D Euler–Arnold tumbling tesseract across all six so(4) planes with conserved Casimirs.">
+              <div class="sheet-frame"><img src="./media/hero-euler-arnold.png" alt="4D Euler–Arnold tumbling tesseract in Blender Cycles" loading="lazy"></div>
+              <div class="sheet-cap"><span>Plate I</span><span>4D Euler–Arnold tesseract</span></div>
             </button>
-            <button type="button" class="gallery-item" data-lightbox="./media/demo-water-particles.png" data-caption="Sapphire SPH water spheres wrapping around a machined brass deflector pillar in Cycles.">
-              <img src="./media/demo-water-particles.png" alt="Blender Cycles render of sapphire water particle spheres wrapping around a brass pillar" loading="lazy">
-              <span class="gallery-caption">Sapphire SPH water tank</span>
+            <button type="button" class="sheet-item reveal" data-lightbox="./media/demo-regge-star.png" data-caption="Plate II — Coordinate-free Regge 4-simplex curvature star with SO(4) loop holonomy.">
+              <div class="sheet-frame"><img src="./media/demo-regge-star.png" alt="Regge 4-simplex star render" loading="lazy"></div>
+              <div class="sheet-cap"><span>Plate II</span><span>Regge 4-simplex star</span></div>
             </button>
-            <button type="button" class="gallery-item" data-lightbox="./media/demo-regge-star.png" data-caption="Five glued 4-simplices evolving purely from squared edge lengths with SO(4) loop holonomy.">
-              <img src="./media/demo-regge-star.png" alt="Blender Cycles render of a coordinate-free Regge 4-simplex curvature star" loading="lazy">
-              <span class="gallery-caption">Regge 4-simplex star</span>
+            <button type="button" class="sheet-item reveal" data-lightbox="./media/demo-water-particles.png" data-caption="Plate III — High-density sapphire fluid wrapping around a machined brass column.">
+              <div class="sheet-frame"><img src="./media/demo-water-particles.png" alt="Sapphire water particles render" loading="lazy"></div>
+              <div class="sheet-cap"><span>Plate III</span><span>Fluid column study</span></div>
             </button>
-            <button type="button" class="gallery-item" data-lightbox="./media/demo-two-body-orbit.png" data-caption="Unequal-mass binary star and exoplanet orbiting around their mutual barycenter.">
-              <img src="./media/demo-two-body-orbit.png" alt="Blender Cycles render of a two-body binary orbit" loading="lazy">
-              <span class="gallery-caption">Binary star orbit</span>
+            <button type="button" class="sheet-item reveal" data-lightbox="./media/demo-two-body-orbit.png" data-caption="Plate IV — Unequal-mass binary star and exoplanet around their mutual barycenter.">
+              <div class="sheet-frame"><img src="./media/demo-two-body-orbit.png" alt="Binary star orbit render" loading="lazy"></div>
+              <div class="sheet-cap"><span>Plate IV</span><span>Binary star barycenter</span></div>
             </button>
           </div>
         </div>
       </section>
 
-      <!-- 7. DOWNLOADS & BLENDER ADD-ON -->
-      <section class="section" id="download">
-        <div class="container">
-          <div class="download-layout">
-            <div class="download-lead">
-              <h2>Run natively on Windows, Blender, or source</h2>
-              <p>Grab the portable Windows desktop launcher with zero install, drop the add-on zip directly into Blender 4.0+, or compile from source on Linux and macOS.</p>
-              <div class="download-primary-actions">
-                <a class="btn btn-primary" href="https://github.com/Debyte404/Sebastian-Engine/releases/latest/download/sebastian-launcher.exe">
-                  Download sebastian-launcher.exe
-                </a>
-                <a class="btn btn-ghost" href="https://github.com/Debyte404/Sebastian-Engine/releases/latest/download/sebastian-app.exe">
-                  CLI exporter (.exe)
-                </a>
+      <!-- VII. DOWNLOAD & BUILD SPREAD -->
+      <section class="band-dark section-pad" id="download">
+        <div class="frame dl-grid">
+          <div class="dl-lead">
+            <h2>Run on Windows, Blender, or <em>source.</em></h2>
+            <p>Portable MSVC x64 executable with zero install required, a one-zip Blender 4.0+ add-on, or native Cargo build across Vulkan, DX12, and Metal.</p>
+            <div class="dl-btns">
+              <a class="btn-solid" href="https://github.com/Debyte404/Sebastian-Engine/releases/latest/download/sebastian-launcher.exe">
+                sebastian-launcher.exe
+              </a>
+              <a class="btn-outline" href="https://github.com/Debyte404/Sebastian-Engine/releases/latest/download/sebastian-app.exe">
+                sebastian-app.exe (CLI)
+              </a>
+            </div>
+            <p class="dl-fine">Windows 10 / 11 x64. No Rust toolchain required for binaries.</p>
+          </div>
+
+          <div class="dl-specs">
+            <div class="dl-block">
+              <div class="dl-head">
+                <h3>Blender 4.0+ add-on</h3>
+                <a class="link-arrow" href="./downloads/sebastian-engine-blender-addon.zip" download>Download .zip →</a>
               </div>
-              <p class="fine-print">Portable Windows 10 / 11 x64 executable built via MSVC. No Rust toolchain needed.</p>
+              <ol class="dl-steps">
+                <li><strong>Edit → Preferences → Add-ons → Install…</strong> and select <code>sebastian-engine-blender-addon.zip</code>.</li>
+                <li>Enable <strong>Sebastian Engine</strong> and open the sidebar (<strong>N → Sebastian</strong>).</li>
+                <li>Pick any scene and click <strong>Simulate &amp; Import</strong> for keyframed Cycles geometry.</li>
+              </ol>
             </div>
 
-            <div class="download-details">
-              <div class="detail-block">
-                <div class="detail-head">
-                  <h3>Blender 4.0+ add-on</h3>
-                  <a class="text-cta" href="./downloads/sebastian-engine-blender-addon.zip" download>Download zip</a>
-                </div>
-                <ol class="install-steps">
-                  <li>Open <strong>Edit → Preferences → Add-ons → Install…</strong> and select <code>sebastian-engine-blender-addon.zip</code>.</li>
-                  <li>Enable <strong>Sebastian Engine</strong>, then open the 3D Viewport sidebar (<strong>N → Sebastian</strong>).</li>
-                  <li>Choose any scene and click <strong>Simulate &amp; Import</strong> to generate keyframed geometry and Cycles studio lighting.</li>
-                </ol>
+            <div class="dl-block">
+              <div class="dl-head">
+                <h3>Build from source</h3>
+                <button type="button" class="copy-btn" id="copy-cmd">Copy</button>
               </div>
-
-              <div class="detail-block">
-                <div class="detail-head">
-                  <h3>Build from source</h3>
-                  <button type="button" class="copy-trigger" id="copy-cmd">Copy</button>
-                </div>
-                <pre class="code-box" id="source-code"><code>git clone https://github.com/Debyte404/Sebastian-Engine
+              <pre class="code-strip" id="source-code"><code>git clone https://github.com/Debyte404/Sebastian-Engine
 cd Sebastian-Engine
 cargo run --release -p sebastian-launcher</code></pre>
-                <p class="fine-print">Requires Rust 1.95+. Works natively on DX12, Vulkan, and Metal.</p>
-              </div>
             </div>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- 8. MINIMAL FOOTER -->
-    <footer class="site-footer">
-      <div class="container footer-inner">
-        <span>Sebastian Engine · MIT License · Ankit Chetri</span>
+    <footer class="band-dark footer">
+      <div class="frame footer-inner">
+        <span>sebastian. — MIT License · Ankit Chetri</span>
         <div class="footer-links">
           <a href="./tutorial/index.html">Tutorial</a>
           <a href="https://github.com/Debyte404/Sebastian-Engine/releases/tag/latest">Releases</a>
@@ -436,17 +435,16 @@ cargo run --release -p sebastian-launcher</code></pre>
       </div>
     </footer>
 
-    <!-- Cycles High-Res Lightbox -->
-    <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Render preview">
-      <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close render preview">Close</button>
-      <button type="button" class="lightbox-nav lightbox-prev" id="lightbox-prev" aria-label="Previous render">Prev</button>
+    <!-- Darkroom Lightbox -->
+    <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Render plate">
+      <button type="button" class="lb-btn lb-close" id="lightbox-close" aria-label="Close">Close</button>
+      <button type="button" class="lb-btn lb-prev" id="lightbox-prev" aria-label="Previous plate">←</button>
       <img id="lightbox-img" src="" alt="">
-      <button type="button" class="lightbox-nav lightbox-next" id="lightbox-next" aria-label="Next render">Next</button>
+      <button type="button" class="lb-btn lb-next" id="lightbox-next" aria-label="Next plate">→</button>
       <p id="lightbox-caption"></p>
     </div>
 
-    <!-- Fullscreen Lab Exit Button (appears only when lab is expanded) -->
-    <button type="button" class="btn btn-ghost fullscreen-exit" id="lab-exit-fs" hidden aria-label="Exit fullscreen lab">Exit fullscreen</button>
+    <button type="button" class="btn-outline fs-exit" id="lab-exit-fs" hidden aria-label="Exit fullscreen">Exit fullscreen</button>
 
     <script type="module" src="./app.js"></script>
   </body>
