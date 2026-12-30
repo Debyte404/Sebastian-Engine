@@ -471,8 +471,8 @@ class WreckingBallScene {
   getReadout() {
     const moved = this.bricks.filter((b) => !b.asleep).length;
     return IS_MOBILE()
-      ? `${moved}/${this.brickCount} active · ${this.ballMass} kg`
-      : `${moved}/${this.brickCount} bricks active · ${this.ballMass} kg`;
+      ? `${moved}/${this.brickCount} bricks`
+      : `${moved}/${this.brickCount} bricks · ${this.ballMass} kg`;
   }
 
   cameraPreset(aspect = 1.6) {
@@ -493,7 +493,7 @@ class FabricCutScene {
     this.wind = 1.45;
     this.gravityOn = true;
     this.pinMode = 'top';
-    this.tool = 'cut';
+    this.tool = IS_MOBILE() ? 'orbit' : 'cut';
     this.grabIdx = -1;
     this.t = 0;
 
@@ -753,8 +753,8 @@ class FabricCutScene {
 
   getReadout() {
     return IS_MOBILE()
-      ? `${this.nodes.length} pts · ${this.cutCount} cut`
-      : `${this.nodes.length} joints · ${this.cutCount} cut · ${this.springs.length - this.cutCount} springs`;
+      ? `${this.cutCount} cut`
+      : `${this.nodes.length} joints · ${this.cutCount} cut`;
   }
 
   cameraPreset(aspect = 1.6) {
@@ -846,25 +846,25 @@ class WaterTankScene {
   constructor() {
     this.group = new THREE.Group();
     const mob = IS_MOBILE();
-    this.nx = mob ? 33 : 48;
-    this.ny = mob ? 15 : 18;
-    this.nz = mob ? 6 : 6;
-    this.count = this.nx * this.ny * this.nz; // 5,184 fine spheres desktop / 2,970 mobile!
+    this.nx = mob ? 26 : 48;
+    this.ny = mob ? 16 : 18;
+    this.nz = mob ? 5 : 6;
+    this.count = this.nx * this.ny * this.nz; // 5,184 fine spheres desktop / 2,080 mobile!
 
     this.hx = 3.2;
     this.hy = 3.4;
     this.hz = mob ? 0.42 : 0.44;
-    this.hRad = mob ? 0.26 : 0.25;
-    this.pr = mob ? 0.086 : 0.072;
-    this.targetDensity = mob ? 3.8 : 4.2;
-    this.kStiff = 32.0;
-    this.kNear = 68.0;
+    this.hRad = mob ? 0.29 : 0.25;
+    this.pr = mob ? 0.102 : 0.072;
+    this.targetDensity = mob ? 4.2 : 4.2;
+    this.kStiff = mob ? 38.0 : 32.0;
+    this.kNear = mob ? 76.0 : 68.0;
     this.viscosity = 0.22;
     this.waveSpeed = 0.85;
     this.gravity = 10.8;
     this.colorMode = 'velocity'; // 'velocity' | 'ocean'
     this.tankMode = 'waves';     // 'waves' | 'dambreak' | 'pillars'
-    this.tool = 'splash';        // 'splash' | 'orbit'
+    this.tool = mob ? 'orbit' : 'splash'; // scroll-safe default on phones!
     this.maxSpeed = 6.4;
     this.wavePhase = 0.6;
     this.pointerActive = false;
@@ -1265,12 +1265,16 @@ class WaterTankScene {
 
   getReadout() {
     return IS_MOBILE()
-      ? `${this.count.toLocaleString()} SPH · ${this.avgSpeed.toFixed(1)} m/s`
-      : `${this.count.toLocaleString()} SPH particles · ${this.avgSpeed.toFixed(1)} m/s avg · ${this.colorMode}`;
+      ? `${this.count.toLocaleString()} SPH`
+      : `${this.count.toLocaleString()} SPH · ${this.avgSpeed.toFixed(1)} m/s`;
   }
 
   cameraPreset(aspect = 1.6) {
-    const zoom = aspect < 0.85 ? 1.98 : aspect < 1.15 ? 1.38 : 1.0;
+    if (aspect < 1.0) {
+      const zFit = Math.min(26, 3.62 / (Math.tan((20 * Math.PI) / 180) * Math.max(0.35, aspect)));
+      return { pos: [0.0, 2.0, zFit], target: [0.0, aspect < 0.72 ? 1.05 : 1.48, 0] };
+    }
+    const zoom = aspect < 1.15 ? 1.32 : 1.0;
     return { pos: [0.0, 1.95, 6.85 * zoom], target: [0.0, 1.48, 0] };
   }
 }
@@ -1493,7 +1497,9 @@ class OrbitsScene {
 
   getReadout() {
     const dE = Math.abs(this._energy() - this.energy0);
-    return `LIVE ∞ · t=${this.elapsed.toFixed(1)}s · ΔE ${dE.toExponential(1)}`;
+    return IS_MOBILE()
+      ? `t=${this.elapsed.toFixed(1)}s`
+      : `t=${this.elapsed.toFixed(1)}s · ΔE ${dE.toExponential(1)}`;
   }
 
   cameraPreset(aspect = 1.6) {
@@ -1579,7 +1585,7 @@ class TesseractScene {
  * ===================================================================== */
 export function createStage(container, options = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE() ? 1.5 : 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
   renderer.shadowMap.enabled = true;
@@ -1600,7 +1606,7 @@ export function createStage(container, options = {}) {
   controls.dampingFactor = 0.06;
   controls.enableZoom = !options.heroMode;
   controls.enablePan = !options.heroMode;
-  controls.maxDistance = 22;
+  controls.maxDistance = 30;
   controls.minDistance = 2.4;
   controls.maxPolarAngle = Math.PI * 0.49;
   if (options.heroMode) renderer.domElement.style.touchAction = 'pan-y';
@@ -1698,7 +1704,10 @@ export function createStage(container, options = {}) {
   function _syncControlMode() {
     const isClothInteract = activeSlug === 'fabric-cut' && active && active.tool !== 'orbit' && !options.heroMode;
     const isWaterSplash = activeSlug === 'water-particles' && active && active.tool === 'splash' && !options.heroMode;
-    controls.enabled = !isClothInteract && !isWaterSplash && (options.interactive !== false);
+    const directTool = isClothInteract || isWaterSplash;
+    controls.enabled = !directTool && (options.interactive !== false) && !(options.heroMode && IS_MOBILE());
+    // Crucial mobile fix: NEVER hijack vertical scroll unless an explicit Splash/Cut tool is active!
+    renderer.domElement.style.touchAction = (options.heroMode || !directTool) ? 'pan-y' : 'none';
     renderer.domElement.style.cursor =
       isClothInteract ? (active.tool === 'cut' ? 'crosshair' : 'grab')
       : isWaterSplash ? 'crosshair'
